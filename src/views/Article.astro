@@ -16,12 +16,12 @@ const path = (lang === "en" ? "/en/" : "/") + slug;
 ---
 
 <Base title={`${entry.data.title} · po ludzku`} lang={lang} alternates={{ pl: `/${slug}`, en: `/en/${slug}` }}>
-    <TopBar slot="top" lang={lang} path={path} signedIn={false} />
+    <TopBar slot="top" lang={lang} path={path} signedIn={!!Astro.locals.viewer} login={Astro.locals.viewer?.login} />
     <article class="pl-page">
         <h1>{entry.data.title}</h1>
         <Content />
     </article>
-    <Footer slot="foot" lang={lang} full />
+    <Footer slot="foot" lang={lang} />
 </Base>
 
 <style>

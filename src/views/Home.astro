@@ -16,7 +16,7 @@ const columns = [1, 4, 6, 7];
 ---
 
 <Base title="po ludzku" lang={lang} alternates={{ pl: "/", en: "/en" }}>
-    <TopBar slot="top" lang={lang} path={en ? "/en" : "/"} signedIn={false} />
+    <TopBar slot="top" lang={lang} path={en ? "/en" : "/"} signedIn={!!Astro.locals.viewer} login={Astro.locals.viewer?.login} />
     <div class="pl-page home">
         <h1>{d.tagline.before}<mark class="pl-mark">{d.tagline.marked}</mark>{d.tagline.after}</h1>
         <form method="get" action={en ? "/en/open" : "/open"}>
@@ -44,7 +44,7 @@ const columns = [1, 4, 6, 7];
             }
         </div>
     </div>
-    <Footer slot="foot" lang={lang} full />
+    <Footer slot="foot" lang={lang} />
 </Base>
 
 <style>

@@ -116,7 +116,7 @@ export default {
   entry: { label: "owner/repo lub adres z GitHuba", placeholder: "owner/repo", button: "Otwórz", preview: "Przykładowa tablica etapów" },
   board: { mine: "Twój ruch", all: "Wszystkie" },
   cells: { mover: "Ruch", checks: "Sprawdzenia", next: "Dalej", yours: "Twój" },
-  footer: { publisher: "Fundacja Serio", terms: "Regulamin", source: "Kod źródłowy" },
+  footer: { nav: "Stopka", terms: "Regulamin", source: "Kod źródłowy" },
   nav: { lang: "EN", home: "Strona główna" },
   readAt: (time: string) => `Odczytano o ${time}`,
 }

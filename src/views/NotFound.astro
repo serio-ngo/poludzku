@@ -14,7 +14,7 @@ const en = lang === "en";
 ---
 
 <Base title={t(lang).unavailable.notFound} lang={lang} noindex>
-    <TopBar slot="top" lang={lang} path={en ? "/en/404" : "/404"} signedIn={false} />
+    <TopBar slot="top" lang={lang} path={en ? "/en/404" : "/404"} signedIn={!!Astro.locals.viewer} login={Astro.locals.viewer?.login} />
     <div class="pl-page">
         <Unavailable kind="notFound" lang={lang} action={{ href: en ? "/en" : "/", glyph: "arrow-right", label: t(lang).nav.home }} />
     </div>

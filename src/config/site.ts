@@ -1,5 +1,6 @@
 export const SITE = {
     url: "https://poludzku.info",
+    sourceUrl: "https://github.com/serio-ngo/poludzku",
     app: { id: "5942860", slug: "po-ludzku", clientId: "Iv23lihqlowVk4ANSVIO" },
     name: "po ludzku",
     themeColor: "#faf7f2",

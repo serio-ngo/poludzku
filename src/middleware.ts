@@ -26,6 +26,8 @@ export const onRequest = defineMiddleware(async ({ request, url, locals }, next)
                 ? `public, max-age=${SITE.cacheSeconds}`
                 : "private, no-store",
         );
+    } else if (!h.has("Cache-Control") && h.get("Content-Type")?.startsWith("text/html")) {
+        h.set("Cache-Control", "private, no-store");
     }
     if (locals.sessionState === "expired") h.append("Set-Cookie", clearSessionCookie(url.origin));
     return res;

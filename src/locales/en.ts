@@ -108,7 +108,7 @@ const en: Dict = {
   entry: { label: "owner/repo or a GitHub address", placeholder: "owner/repo", button: "Open", preview: "Example stage board" },
   board: { mine: "Your move", all: "All" },
   cells: { mover: "Move", checks: "Checks", next: "Next", yours: "Yours" },
-  footer: { publisher: "Fundacja Serio", terms: "Terms", source: "Source code" },
+  footer: { nav: "Footer", terms: "Terms", source: "Source code" },
   nav: { lang: "PL", home: "Home" },
   readAt: (time) => `Read at ${time}`,
 }

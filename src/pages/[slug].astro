@@ -1,8 +1,11 @@
 ---
+import { getCollection } from "astro:content";
 import Article from "../views/Article.astro";
-export const prerender = true;
-export const getStaticPaths = () => ["terms"].map((slug) => ({ params: { slug }, props: { slug } }));
-const { slug } = Astro.props;
+import NotFound from "../views/NotFound.astro";
+export const prerender = false;
+const { slug } = Astro.params;
+const found = (await getCollection("pages", (e) => e.data.lang === "pl" && e.data.slug === slug)).length > 0;
+if (!found) Astro.response.status = 404;
 ---
 
-<Article lang="pl" slug={slug} />
+{found ? <Article lang="pl" slug={slug!} /> : <NotFound lang="pl" />}

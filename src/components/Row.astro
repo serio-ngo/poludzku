@@ -67,7 +67,10 @@ const label = rec && rec.action !== "wait" ? t(lang).action[rec.action](rec) : "
     .act {
         min-height: 44px;
         font: 600 1.25rem / 1.2 var(--font-display);
-        overflow-wrap: anywhere;
+        overflow-wrap: break-word;
+    }
+    .act span {
+        min-width: 0;
     }
     @container (max-width: 220px) {
         .act {

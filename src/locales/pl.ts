@@ -11,6 +11,7 @@ export type View = {
 }
 
 export default {
+  skip: "Przejdź do treści",
   glyph: {
     hourglass: { word: "czeka" },
     "circle-dashed": { word: "w pracy" },

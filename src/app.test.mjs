@@ -134,6 +134,41 @@ test("upstream failures and hostile links become unavailable, never invented dat
         assert.match(u, /^https:\/\/github\.com\//);
 });
 
+test("a secondary rate limit is unavailable, not no access", async () => {
+    const limited = createGithub({ env, fetch: async () => new Response('{"message":"You have exceeded a secondary rate limit."}', { status: 403 }) });
+    assert.deepEqual(await limited.getRepo("example", "website"), UNAVAILABLE);
+});
+
+test("a 401 on an installation token drops it, so the next read mints a fresh one", async () => {
+    let mints = 0;
+    let reject = true;
+    const anon = createGithub({
+        env,
+        fetch: async (u, i) => {
+            const path = new URL(String(u)).pathname;
+            if (path.endsWith("/access_tokens")) mints++;
+            if (path === "/repos/example/website" && reject) return (reject = false), new Response("{}", { status: 401 });
+            return syntheticFetch(u, i);
+        },
+    });
+    assert.deepEqual(await anon.getRepo("example", "website"), UNAVAILABLE);
+    const before = mints;
+    assert.equal((await anon.getRepo("example", "website")).ok, true);
+    assert.equal(mints, before + 1);
+});
+
+test("local gh mode reads with the developer token and never asks for an App installation", async () => {
+    const urls = [];
+    const repo = { owner: { login: "example" }, name: "website", full_name: "example/website", id: 1, private: false, html_url: "https://github.com/example/website", default_branch: "main" };
+    const local = createGithub({
+        env: { GITHUB_UPSTREAM: "gh", GITHUB_DEV_TOKEN: "dev-token" },
+        localGh: true,
+        fetch: async (u) => (urls.push(String(u)), Response.json(repo)),
+    });
+    assert.equal((await local.getRepo("example", "website")).ok, true);
+    assert.deepEqual(urls, ["https://api.github.com/repos/example/website"]);
+});
+
 test("production never uses the synthetic upstream", () => {
     assert.equal(isSynthetic({ GITHUB_UPSTREAM: "synthetic" }, true), false);
     const gh = { GITHUB_UPSTREAM: "gh" };
@@ -338,6 +373,7 @@ test("a repeated task is answered from the cache with one model call and the sam
     assert.equal(calls, 1);
     assert.deepEqual(second, first);
     assert.ok([...store.keys()].every((k) => /^https:\/\/decide\.invalid\/[0-9a-f]{64}$/.test(k)));
+    assert.ok([...store.values()].every((v) => !v.includes("probabilities")));
 });
 
 test("a bot comment on a task the viewer moves is dropped by the adapter, so no reply is recommended", async () => {
@@ -393,7 +429,7 @@ test("model answers the evidence does not support fall back to the rules result"
     }
 });
 
-test("the cache holds only the three choices with probabilities and changes key when a check changes", async () => {
+test("the cache holds only the three choices with their probability and changes key when a check changes", async () => {
     const { recommend } = await decide();
     const store = new Map();
     const cache = {
@@ -404,9 +440,9 @@ test("the cache holds only the three choices with probabilities and changes key 
     let calls = 0;
     const ai = { run: async (m, input) => (calls++, stub(GOOD).run(m, input)) };
     await recommend(ai, [ev], OPTS, cache);
-    const { answers } = JSON.parse([...store.values()][0]);
+    const answers = JSON.parse([...store.values()][0]);
     assert.deepEqual(Object.keys(answers).sort(), ["action", "evidence", "who"]);
-    for (const a of Object.values(answers)) assert.deepEqual(Object.keys(a).sort(), ["choice", "probabilities"]);
+    for (const a of Object.values(answers)) assert.deepEqual(Object.keys(a).sort(), ["choice", "p"]);
     await recommend(ai, [withPr(ev, { checks: checksOf(ev, "failure") })], OPTS, cache);
     assert.equal(calls, 2);
     assert.equal(store.size, 2);

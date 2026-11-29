@@ -7,9 +7,9 @@ const DYNAMIC = /^(\/en)?\/(gh(\/|$)|sign-in|sign-out$|avatar(\/|$)|open$)/;
 
 export const onRequest = defineMiddleware(async ({ request, url, locals }, next) => {
     const id = readSessionId(request);
-    const rec = id ? await getSession(env, id) : null;
+    const rec = id ? await getSession(env, id).catch((e) => void console.error("session read failed", e)) : null;
     locals.viewer = rec ? { token: rec.token, login: rec.login } : null;
-    locals.sessionState = rec ? "valid" : id ? "expired" : "none";
+    locals.sessionState = rec ? "valid" : id && rec === null ? "expired" : "none";
 
     const upstream = await next();
     const res = new Response(upstream.body, upstream);

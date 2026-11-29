@@ -6,24 +6,28 @@
   "engines": {
     "node": ">=22"
   },
+  "workspaces": [
+    "game"
+  ],
   "scripts": {
     "dev": "node scripts/dev-vars.mjs && astro dev --port 4321",
     "build": "node scripts/build.mjs",
     "create-app": "node scripts/create-app.mjs",
     "preview": "node scripts/dev-vars.mjs && astro preview --port 4321",
-    "typecheck": "wrangler types && astro check",
-    "test": "node --test --experimental-strip-types \"src/app.test.mjs\"",
+    "typecheck": "wrangler types && astro check && npm run typecheck -w find-the-gap",
+    "test": "node --test --experimental-strip-types \"src/app.test.mjs\" && npm test -w find-the-gap",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "knip": "knip",
     "spell": "cspell --no-progress .",
-    "check": "npm run typecheck && npm run build && npm test"
+    "check": "npm run typecheck && npm run build && npm test",
+    "e2e": "npm run e2e -w find-the-gap"
   },
   "dependencies": {
     "@astrojs/cloudflare": "14.3.4",
     "@lucide/astro": "1.44.0",
     "astro": "7.3.8",
-    "find-the-gap": "github:serio-ngo/find-the-gap#dbc34da962e54539bba0ee2f8b72e92adac865c7",
+    "find-the-gap": "*",
     "universal-github-app-jwt": "2.2.2"
   },
   "devDependencies": {

@@ -26,3 +26,6 @@ jobs:
 
       - run: npm ci
       - run: npm run check
+      - run: npm run check-sources -w find-the-gap
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

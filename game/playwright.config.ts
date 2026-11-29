@@ -5,6 +5,7 @@ export default defineConfig({
   fullyParallel: true,
   timeout: 120_000,
   reporter: [['line']],
+  webServer: { command: 'npm run dev', cwd: '..', url: 'http://localhost:4321/game/1', reuseExistingServer: true, timeout: 180_000 },
   use: { baseURL: process.env.GAME_URL ?? 'http://localhost:4321', reducedMotion: 'reduce' },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'] } },

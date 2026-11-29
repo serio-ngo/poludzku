@@ -13,7 +13,7 @@
     "e2e": "playwright test",
     "ai": "node scripts/ai.ts",
     "check-sources": "node scripts/check-sources.ts",
-    "size": "node scripts/check-size.ts",
+    "size": "node scripts/check-size.ts ../dist/client",
     "previews": "node scripts/make-previews.ts",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.game.json",
     "deck": "node scripts/make-deck.ts",

@@ -11,3 +11,4 @@ playwright-report/
 .playwright-profile/
 *.pem
 worker-configuration.d.ts
+.host-*/

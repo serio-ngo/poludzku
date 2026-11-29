@@ -1,7 +1,7 @@
 {
   "extends": "astro/tsconfigs/strict",
   "include": [".astro/types.d.ts", "**/*"],
-  "exclude": ["dist", "editorial", "node_modules"],
+  "exclude": ["dist", "editorial", "node_modules", "game"],
   "compilerOptions": {
     "types": ["astro/client"],
     "verbatimModuleSyntax": false,

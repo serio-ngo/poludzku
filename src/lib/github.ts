@@ -566,11 +566,19 @@ export function createGithub(o: {
                     const vars = { owner: a.repo.owner, name: a.repo.name };
                     let used = 0;
                     let partial = false;
+                    let failed = false;
                     const all = async (op: string, query: string, key: string) => {
                         const nodes: any[] = [];
                         for (let after: string | null = null; ;) {
                             const p0 = Date.now();
-                            const c: any = (await gql(a.token, op, query, { ...vars, after }))[key];
+                            if (failed) return nodes;
+                            const c: any = await gql(a.token, op, query, { ...vars, after }).then(
+                                (r) => r[key],
+                                (e) => {
+                                    failed = true;
+                                    throw e;
+                                },
+                            );
                             used++;
                             nodes.push(...c.nodes);
                             if (!c.pageInfo.hasNextPage) return nodes;

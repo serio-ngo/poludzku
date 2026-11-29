@@ -176,7 +176,7 @@ export async function recommend(ai: Ai | undefined, evs: any[], opts: Opts, cach
         const hash = await crypto.subtle.digest("SHA-256", bytes);
         const key = `https://decide.invalid/${[...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, "0")).join("")}`;
         const hit: any = await Promise.resolve(cache?.match(key)).then((r) => r?.json(), () => undefined).catch(() => undefined);
-        const cached = NAMES.every((n) => Object.hasOwn(questions[n].criteria, hit?.[n]?.choice) && hit[n].p >= 0 && hit[n].p <= 1) ? (hit as Decision) : null;
+        const cached = NAMES.every((n) => Object.hasOwn(questions[n].criteria, hit?.[n]?.choice) && typeof hit[n].p === "number" && hit[n].p >= 0 && hit[n].p <= 1) ? (hit as Decision) : null;
         if (cached) return cached;
         const raw: any = await ai.run(opts.model, { model: "clef-flash", state, questions });
         const d = parse(raw, questions);

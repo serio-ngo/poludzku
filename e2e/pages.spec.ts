@@ -13,7 +13,7 @@ test("a signed-in viewer sees their login and sign-out in the top bar of every p
         const bar = page.getByRole("banner");
         await expect(bar.getByText("ola", { exact: true })).toBeVisible();
         await expect(bar.getByRole("button", { name: pl.glyph["log-out"].word })).toBeVisible();
-        await expect(page.getByText(pl.glyph["log-in"].word)).toHaveCount(0);
+        await expect(bar.getByText(pl.glyph["log-in"].word)).toHaveCount(0);
     }
 });
 

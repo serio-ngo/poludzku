@@ -24,7 +24,15 @@ Publiczne repozytorium otwiera się bez logowania, ale tylko wtedy, gdy jego wł
 
 ## Rekomendowany ruch
 
-Żeby wskazać jeden następny ruch, serwer wysyła do modelu decyzyjnego Clef-flash w Workers AI (Cloudflare) tytuł zadania, etykiety, etap, numery i stany PR, wyniki kontroli (checks), loginy uczestników i osób proszonych o przegląd oraz do 5 ostatnich komentarzy z autorem i czasem, każdy skrócony do 500 znaków. Cloudflare nie przechowuje tych danych po odpowiedzi modelu. Linki buduje serwer z danych GitHuba. W pamięci podręcznej zostaje na 24 godziny tylko wybór modelu: działanie, wskazany element i login osoby, bez treści zadania.
+Żeby wskazać jeden następny ruch, serwer wysyła do modelu decyzyjnego Clef-flash w Workers AI (Cloudflare) te dane zadania:
+
+- tytuł, etykiety i etap,
+- numery i stany PR,
+- wyniki kontroli (checks),
+- loginy uczestników i osób proszonych o przegląd,
+- do 5 ostatnich komentarzy z autorem i czasem, każdy skrócony do 500 znaków.
+
+Cloudflare nie przechowuje tych danych po odpowiedzi modelu. Linki buduje serwer z danych GitHuba. Przez 24 godziny pamięć podręczna trzyma tylko wybór modelu: działanie, wskazany element i login osoby. Treści zadania nie trzyma.
 
 ## Logowanie przez GitHub
 
@@ -55,7 +63,11 @@ Podmioty przetwarzające:
 
 ## Gra Find the Gap
 
-Gra pod `/game` nie zakłada konta i nie zapisuje adresu IP. Przebieg rozgrywki (dzień, wersja i poziom gry, odwiedzone pokoje, odczytane wskazówki, typy, czasy) zapisujemy do badań tylko wtedy, gdy sam włączysz przełącznik badań albo zapiszesz wynik z pseudonimem, bez identyfikatora gracza. Pseudonim do rankingu zapisujemy tylko, gdy go wpiszesz, razem z wynikiem; dziesięć najlepszych wyników jest widocznych publicznie. Podstawą jest Twoja zgoda (art. 6 ust. 1 lit. a RODO). Dane usuwamy po 365 dniach. Pseudonim usuniemy wcześniej na prośbę wysłaną na kontakt@serio.org.pl.
+Gra pod `/game` nie zakłada konta i nie zapisuje adresu IP.
+
+Przebieg gry zapisujemy do badań tylko wtedy, gdy sam włączysz przełącznik badań albo zapiszesz wynik z pseudonimem. Zapis nie ma identyfikatora gracza. Obejmuje dzień, wersję i poziom gry, odwiedzone pokoje, odczytane wskazówki, typy i czasy.
+
+Pseudonim zapisujemy tylko, gdy go wpiszesz, razem z wynikiem. Dziesięć najlepszych wyników widzi każdy. Podstawą jest Twoja zgoda (art. 6 ust. 1 lit. a RODO). Dane usuwamy po 365 dniach. Pseudonim usuniemy wcześniej, jeśli napiszesz na kontakt@serio.org.pl.
 
 ## Dostępność serwisu
 

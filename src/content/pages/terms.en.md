@@ -24,7 +24,15 @@ A public repository opens without sign-in, but only when its owner has installed
 
 ## Recommended move
 
-To show one next move, the server sends the task title, labels, stage, pull request numbers and states, check results, participant and requested reviewer logins and up to 5 latest comments with their author and time, each cut to 500 characters, to the Clef-flash decision model in Cloudflare Workers AI. Cloudflare does not retain this data after the model answers. The server builds every link from GitHub data. The cache keeps only the model's choice for 24 hours: the action, the chosen item and a login, never the task content.
+To show one next move, the server sends this task data to the Clef-flash decision model in Cloudflare Workers AI:
+
+- the title, labels and stage,
+- pull request numbers and states,
+- check results,
+- the logins of participants and requested reviewers,
+- up to 5 latest comments with their author and time, each cut to 500 characters.
+
+Cloudflare does not retain this data after the model answers. The server builds every link from GitHub data. For 24 hours the cache keeps only the model's choice: the action, the chosen item and a login. It never keeps the task content.
 
 ## Signing in through GitHub
 
@@ -55,7 +63,11 @@ Processors:
 
 ## Find the Gap game
 
-The game at `/en/game` needs no account and stores no IP address. The course of play (the day, the game version and level, the rooms visited, the clues read, your picks and times) is stored for research only when you turn the research switch on yourself or save a score with a nickname, with no player identifier. A leaderboard nickname is stored only when you enter one, together with the score; the top ten scores are public. The legal basis is your consent (Article 6(1)(a) GDPR). The data is deleted after 365 days. We delete a nickname earlier on request to kontakt@serio.org.pl.
+The game at `/en/game` needs no account and stores no IP address.
+
+We store the course of play for research only when you turn the research switch on yourself or save a score with a nickname. The record has no player identifier. It holds the day, the game version and level, the rooms visited, the clues read, your picks and times.
+
+We store a nickname only when you enter one, together with the score. Everyone can see the top ten scores. The legal basis is your consent (Article 6(1)(a) GDPR). The data is deleted after 365 days. We delete a nickname earlier if you write to kontakt@serio.org.pl.
 
 ## Availability
 

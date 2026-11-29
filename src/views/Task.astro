@@ -1,8 +1,8 @@
 ---
 import Details from "../components/Details.astro";
 import Glyph from "../components/Glyph.astro";
+import Row from "../components/Row.astro";
 import Strip from "../components/Strip.astro";
-import Tiles from "../components/Tiles.astro";
 import { clock } from "../lib/format.ts";
 import { t } from "../locales/index.ts";
 import type { Lang } from "../components/view.ts";
@@ -32,9 +32,9 @@ const time = clock(readAt);
         <a class="gl" href={ev.url}><Glyph name="external-link" lang={lang} /></a>
     </span>
 </div>
+<div class="wide"><Row view={view} lang={lang} href={`${base}/${ev.number}`} number={ev.number} title={ev.title} link={false} /></div>
 <div class="wide"><Strip view={view} lang={lang} /></div>
-<div class="wide"><Tiles view={view} lang={lang} /></div>
-<Details view={view} lang={lang} task={task} />
+<Details lang={lang} task={task} />
 
 <style>
     :global(.task) > .wide {
@@ -47,6 +47,9 @@ const time = clock(readAt);
         color: var(--text-muted);
     }
     .crumb a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
         color: inherit;
         text-decoration: none;
     }

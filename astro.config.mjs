@@ -27,7 +27,7 @@ const font = (name, file, cssVariable, weights, fallbacks, extra = []) => ({
 export default defineConfig({
     site: "https://poludzku.info",
     output: "server",
-    adapter: cloudflare({ imageService: "passthrough" }),
+    adapter: cloudflare({ imageService: "passthrough", remoteBindings: false }),
     vite: { ssr: { optimizeDeps: { include: ["universal-github-app-jwt", "@lucide/astro"] } } },
     session: false,
     trailingSlash: "never",

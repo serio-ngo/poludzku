@@ -1,8 +1,9 @@
+import type { Rec } from "../lib/decide.ts";
 import { t, type View as Base } from "../locales/index.ts";
 
 export type Lang = "pl" | "en";
 type Key = string | { custom: string | { pl: string; en: string } } | null;
-export type View = Base & { stageNameKey: Key; nextNameKey: Key; healthGlyph: string; moverGlyph: string; stateGlyph: string };
+export type View = Base & { stageNameKey: Key; nextNameKey: Key; healthGlyph: string; moverGlyph: string; stateGlyph: string; rec?: Rec };
 
 export const stageName = (lang: Lang, key: Key): string => {
     if (!key) return "";
@@ -31,7 +32,8 @@ export const board = <R extends { updatedAt: string; view: View }>(rows: R[], la
     return columns;
 };
 
-export const tone = (glyph: string): string => {
-    const k = { hourglass: "watch", "circle-dashed": "nochange", "circle-check": "nochange", "circle-alert": "change", "circle-pause": "change" }[glyph as "hourglass"];
-    return k ? `--c:var(--state-${k});--s:var(--state-${k}-surface)` : "--c:var(--text-faint);--s:var(--surface-card)";
-};
+const ORDER = ["fix_checks", "reply", "review", "merge", "unknown"];
+export const mine = <R extends { updatedAt: string; view: View }>(rows: R[]) =>
+    rows
+        .filter((r) => r.view.mover.kind === "viewer" && r.view.rec && r.view.rec.action !== "wait")
+        .sort((a, b) => ORDER.indexOf(a.view.rec!.action) - ORDER.indexOf(b.view.rec!.action) || a.updatedAt.localeCompare(b.updatedAt));

@@ -1,6 +1,4 @@
-import type { Dict, View } from "./index.ts"
-
-const open = (v: View) => v.outcome === "open"
+import type { Dict } from "./index.ts"
 
 const en: Dict = {
   glyph: {
@@ -46,41 +44,12 @@ const en: Dict = {
   mover: { viewer: "You", someone: "someone", agent: "agent", automation: "automation", nobody: "nobody", unknown: "unknown" },
   outcome: { done: "done", closed: "closed" },
   stripLabel: (index, total, name) => `${index} of ${total} · ${name}`,
-  answers: {
-    happening: (v) =>
-      (v.outcome === "done" ? "The change is in. Nobody needs to do anything."
-      : v.outcome === "closed" ? "The task was closed without a change. Nobody needs to do anything."
-      : v.mover.kind === "agent" ? "An agent is working on the task."
-      : v.mover.kind === "automation" ? "Automation is checking the change."
-      : v.mover.kind === "viewer" ? "The task is waiting for you."
-      : v.mover.kind === "person" || v.mover.kind === "someone" ? "The task is waiting for a person."
-      : v.mover.kind === "nobody" ? "Nobody is working on the task right now."
-      : "It is not clear what is happening."),
-    stage: (v, name) =>
-      v.outcome === "done" ? "All stages are behind it."
-      : v.outcome === "closed" ? "The task was closed before the end."
-      : v.stage ? `Stage ${v.stage.index} of ${v.stage.total}: ${name}.`
-      : "It is not clear which stage this is.",
-    health: (v) =>
-      !open(v) ? "Nothing to check."
-      : v.health === "passing" ? "Yes. The checks passed."
-      : v.health === "pending" ? "Work is underway."
-      : v.health === "failed" ? "No. A check failed."
-      : v.health === "parked" ? "Parked, waiting for a person."
-      : v.health === "no-checks" ? "No checks were reported."
-      : "Not known. No data.",
-    mover: (v, login) =>
-      v.mover.kind === "viewer" ? "The move is yours."
-      : v.mover.kind === "person" ? `The move is ${login ?? v.mover.login ?? "someone's"}.`
-      : v.mover.kind === "someone" ? "Someone has the move."
-      : v.mover.kind === "agent" ? "The agent has the move."
-      : v.mover.kind === "automation" ? "Automation has the move."
-      : v.mover.kind === "nobody" ? "Nobody needs to do anything."
-      : "It is not clear whose move it is.",
-    next: (v, name) =>
-      !open(v) ? "Nothing next."
-      : v.next ? `Next stage: ${name}.`
-      : "It is not clear what comes next.",
+  action: {
+    review: (r) => `Review #${r.number}`,
+    fix_checks: (r) => `Fix ${r.check}`,
+    reply: (r) => `Reply to ${r.login}`,
+    merge: (r) => `Merge #${r.number}`,
+    unknown: () => "Unclear",
   },
   unavailable: {
     noAccess: "No access",
@@ -92,11 +61,7 @@ const en: Dict = {
     partial: "List incomplete",
   },
   details: {
-    happening: "What is happening?",
-    stage: "Which stage?",
-    health: "Is everything all right?",
-    mover: "Whose move?",
-    next: "What next?",
+    summary: "Details",
     checks: "Checks (CI)",
     reviews: "Reviews",
     labels: "Labels",
@@ -105,9 +70,8 @@ const en: Dict = {
     deployments: "Deployments",
   },
   tagline: { before: "Whose ", marked: "move", after: "?" },
-  entry: { label: "owner/repo or a GitHub address", placeholder: "owner/repo", button: "Open", preview: "Example stage board" },
+  entry: { label: "owner/repo or a GitHub address", placeholder: "owner/repo", button: "Open" },
   board: { mine: "Your move", all: "All" },
-  cells: { mover: "Move", checks: "Checks", next: "Next", yours: "Yours" },
   footer: { nav: "Footer", terms: "Terms", source: "Source code" },
   nav: { lang: "PL", home: "Home" },
   readAt: (time) => `Read at ${time}`,

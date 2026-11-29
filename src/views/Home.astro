@@ -12,7 +12,6 @@ interface Props {
 const { lang } = Astro.props;
 const d = t(lang);
 const en = lang === "en";
-const columns = [1, 4, 6, 7];
 ---
 
 <Base title="po ludzku" lang={lang} alternates={{ pl: "/", en: "/en" }}>
@@ -27,22 +26,6 @@ const columns = [1, 4, 6, 7];
             </span>
             <button type="submit">{d.entry.button}<Glyph name="arrow-right" lang={lang} size={20} label="" /></button>
         </form>
-        <div class="preview" role="img" aria-label={d.entry.preview}>
-            {
-                columns.map((n) => (
-                    <div class="col">
-                        <span class="pl-label">{n} · {d.stages.lifecycle[n]}</span>
-                        <div class:list={["card", n === 4 && "hot"]}>
-                            <i class="bar"></i><i class="bar"></i><i class="dot"></i>
-                            {n === 4 && <b class="chip">{d.mover.viewer}</b>}
-                        </div>
-                        {n !== 4 && n !== 7 && (
-                            <div class="card"><i class="bar"></i><i class="bar"></i><i class="dot"></i></div>
-                        )}
-                    </div>
-                ))
-            }
-        </div>
     </div>
     <Footer slot="foot" lang={lang} />
 </Base>
@@ -108,60 +91,6 @@ const columns = [1, 4, 6, 7];
     button:hover {
         background: var(--marker-deep);
     }
-    .preview {
-        display: grid;
-        grid-template-columns: repeat(4, 1fr);
-        gap: 14px;
-        width: 100%;
-        max-width: 880px;
-        padding: 20px;
-        text-align: left;
-        background: var(--surface-card);
-        border: 1.5px solid var(--ink-1);
-        border-radius: var(--radius-2);
-        box-shadow: var(--shadow-stamp);
-    }
-    .col {
-        display: grid;
-        align-content: start;
-        gap: 10px;
-    }
-    .card {
-        display: grid;
-        gap: 7px;
-        justify-items: start;
-        padding: 12px;
-        border: 1px solid var(--border-default);
-        border-radius: 6px;
-    }
-    .card.hot {
-        background: var(--marker);
-        border-color: var(--ink-1);
-        box-shadow: var(--shadow-stamp-sm);
-    }
-    .bar {
-        height: 7px;
-        width: 100%;
-        background: var(--paper-3);
-        border-radius: 4px;
-    }
-    .hot .bar {
-        background: var(--ink-1);
-        opacity: 0.25;
-    }
-    .dot {
-        width: 14px;
-        height: 14px;
-        background: var(--paper-3);
-        border-radius: 50%;
-    }
-    .chip {
-        padding: 2px 10px;
-        font: var(--type-label);
-        color: var(--marker);
-        background: var(--ink-1);
-        border-radius: 999px;
-    }
     @media (max-width: 420px) {
         .prefix {
             display: none;
@@ -171,11 +100,6 @@ const columns = [1, 4, 6, 7];
         }
         input {
             padding-left: 14px;
-        }
-    }
-    @media (max-width: 640px) {
-        .preview {
-            grid-template-columns: repeat(2, 1fr);
         }
     }
 </style>

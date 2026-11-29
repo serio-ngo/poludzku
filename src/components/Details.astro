@@ -1,7 +1,7 @@
 ---
 import { t } from "../locales/index.ts";
 import Glyph from "./Glyph.astro";
-import { stageName, type Lang, type View } from "./view.ts";
+import type { Lang } from "./view.ts";
 
 export interface TaskDetails {
     checks: { name: string; conclusion: string | null; url?: string }[];
@@ -12,15 +12,12 @@ export interface TaskDetails {
     deployments?: { name: string; url?: string }[];
 }
 interface Props {
-    view: View;
     lang: Lang;
     task: TaskDetails;
 }
 type Item = { key: string; text: string; href?: string; g?: string; note?: string; mono?: boolean };
-const { view, lang, task } = Astro.props;
+const { lang, task } = Astro.props;
 const d = t(lang);
-const a = d.answers;
-const sentences = [a.happening(view), a.stage(view, stageName(lang, view.stageNameKey)), a.health(view), a.mover(view), a.next(view, stageName(lang, view.nextNameKey))];
 const mark = (c: string | null) =>
     c === "success" ? "circle-check" : c === "failure" || c === "timed_out" || c === "action_required" ? "circle-alert" : c === null || c === "pending" ? "circle-dashed" : "circle";
 const groups: [string, Item[]][] = [
@@ -34,9 +31,8 @@ const groups: [string, Item[]][] = [
 ---
 
 <details>
-    <summary class="gl"><Glyph name="chevron-right" lang={lang} /></summary>
+    <summary><Glyph name="chevron-right" lang={lang} label="" />{d.details.summary}</summary>
     <div class="body">
-        {sentences.map((s) => <p>{s}</p>)}
         {
             groups.map(([label, items]) =>
                 items.length ? (
@@ -65,7 +61,11 @@ const groups: [string, Item[]][] = [
     }
     summary {
         list-style: none;
-        width: 44px;
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-2);
+        min-height: 44px;
+        cursor: pointer;
     }
     summary::-webkit-details-marker {
         display: none;

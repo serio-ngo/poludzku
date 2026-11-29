@@ -3,6 +3,8 @@ import { env } from "cloudflare:workers";
 import { isLocalGh } from "./auth.ts";
 import { createGithub } from "./github.ts";
 import { parseRoute } from "./route.ts";
+import { recommend, viewWith } from "./decide.ts";
+import { SITE } from "../config/site.ts";
 import { derive, present } from "./stages.mjs";
 import type { TaskDetails } from "../components/Details.astro";
 
@@ -72,7 +74,7 @@ export async function loadGh(Astro: AstroGlobal, lang: Lang): Promise<Response |
             prs: prs.filter((p) => p.number !== ev.number).map((p) => ({ number: p.number, url: p.url, title: p.title })),
             commits: prs.map((p) => ({ sha: p.headSha, url: gh(p.url) && `${p.url}/commits/${p.headSha}` })),
         };
-        return { page: "task", ev, view: present(derive(ev)), task, readAt: r.readAt };
+        return { page: "task", ev, view: viewWith(present(derive(ev)), ev.rec ?? (await recommend(undefined, [ev], SITE.decide))[0]!), task, readAt: r.readAt };
     }
     const r = await g.listTasks(owner, repo);
     if (!r.ok) return failed(r.reason);

@@ -9,5 +9,6 @@ export const SITE = {
     installationTokenMinutes: 50,
     listPageSize: 50,
     requestBudget: { requests: 12, milliseconds: 8000 },
+    decide: { model: "@cf/cloudflare/clef-flash", threshold: 0.8, deadlineMs: 1500, maxTasks: 20 },
     presets: ["lifecycle", "generic"],
 } as const;

@@ -47,6 +47,7 @@ const pr = (n: number, title: string, o: Def = {}): Def => ({
 });
 const bot = (body: string, at: number): Def => ({ body, login: "github-actions", bot: true, at });
 
+const human = (body: string, login: string, at: number): Def => ({ body, login, bot: false, at });
 const ready = bot("<!-- spec-review v1 sha={hash} verdict=ready ac=1 -->", 1);
 const wrote = bot("<!-- write-tests v1 spec={hash} -->", 3);
 const approved = { labels: ["spec-ok"], comments: [ready, wrote] };
@@ -142,7 +143,10 @@ export function makeWorld(): Record<string, Repo> {
         [
             issue(1, "Add sitemap"),
             issue(2, "Add search", { labels: ["spec-review"] }),
-            issue(3, "Add gallery", { comments: [ready], assignees: ["ola"] }),
+            issue(3, "Add gallery", {
+                comments: [ready, human("Should the gallery wait for the new photos?", "ben", 6)],
+                assignees: ["ola"],
+            }),
             issue(4, "Add footer", { labels: ["spec-ok"], comments: [ready] }),
             issue(5, "Add footer", {
                 labels: ["spec-ok"],
@@ -151,7 +155,10 @@ export function makeWorld(): Record<string, Repo> {
             }),
             issue(6, "Add contact", approved),
             issue(7, "Add reviews", approved),
-            issue(8, "Add newsletter", approved),
+            issue(8, "Add newsletter", {
+                ...approved,
+                comments: [...approved.comments, human("Is the newsletter ready to review?", "ben", 7)],
+            }),
             issue(9, "Add team page", {
                 ...approved,
                 labels: ["spec-ok", "needs-human"],
@@ -208,7 +215,7 @@ export function makeWorld(): Record<string, Repo> {
             config: "stages:\n  - name: Idea\n    name_en: Idea\n    label: idea\n    mover: person\n  - name: Work\n    name_en: Work\n    label: work\n    mover: agent\n  - name: Review\n    label: review\n    mover: person\n",
         },
         [
-            issue(1, "Idea A", { labels: ["idea"], assignees: ["ola"] }),
+            issue(1, "Idea A", { labels: ["idea"], assignees: ["ola"], comments: [bot("Automated note.", 6)] }),
             issue(2, "Work B", { labels: ["work"] }),
             issue(4, "Bez etykiety"),
         ],

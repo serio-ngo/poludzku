@@ -2,7 +2,7 @@
 import Glyph from "../components/Glyph.astro";
 import Row from "../components/Row.astro";
 import Unavailable from "../components/Unavailable.astro";
-import { board } from "../components/view.ts";
+import { board, mine } from "../components/view.ts";
 import { clock } from "../lib/format.ts";
 import { t } from "../locales/index.ts";
 import type { Lang } from "../components/view.ts";
@@ -21,8 +21,9 @@ const base = `${lang === "en" ? "/en" : ""}/gh/${owner}/${repo}`;
 const github = `https://github.com/${owner}/${repo}`;
 const time = clock(readAt);
 const viewer = Astro.locals.viewer;
-const mineRows = rows.filter((r) => r.view.mover.kind === "viewer");
-const onlyMine = !!viewer && Astro.url.searchParams.get("mine") === "1";
+const mineRows = mine(rows);
+const mineParam = Astro.url.searchParams.get("mine");
+const onlyMine = !!viewer && (mineParam === "1" || (mineParam !== "0" && mineRows.length > 0));
 const shown = onlyMine ? mineRows : rows;
 const columns = board(shown, lang);
 ---
@@ -33,7 +34,7 @@ const columns = board(shown, lang);
         viewer && (
             <nav class="seg">
                 <a href="?mine=1" aria-current={onlyMine ? "page" : undefined}>{d.board.mine} <small>{mineRows.length}</small></a>
-                <a href={base} aria-current={onlyMine ? undefined : "page"}>{d.board.all} <small>{rows.length}</small></a>
+                <a href="?mine=0" aria-current={onlyMine ? undefined : "page"}>{d.board.all} <small>{rows.length}</small></a>
             </nav>
         )
     }
@@ -42,7 +43,18 @@ const columns = board(shown, lang);
     <time datetime={readAt}>{time}</time>
 </div>
 {
-    shown.length > 0 && (
+    onlyMine && shown.length > 0 && (
+        <ol class="moves">
+            {shown.map((r, i) => (
+                <li>
+                    <Row view={r.view} lang={lang} href={`${base}/${r.number}`} number={r.number} title={r.title} first={i === 0} />
+                </li>
+            ))}
+        </ol>
+    )
+}
+{
+    !onlyMine && shown.length > 0 && (
         <ol class="board">
             {columns.map((c) => (
                 <li class:list={{ none: !c.rows.length }}>
@@ -111,6 +123,14 @@ const columns = board(shown, lang);
     time {
         font: 0.75rem / 1 var(--font-mono);
         color: var(--text-faint);
+    }
+    .moves {
+        display: grid;
+        gap: 12px;
+        max-width: 40rem;
+        margin: 0;
+        padding: 0;
+        list-style: none;
     }
     .board {
         display: grid;

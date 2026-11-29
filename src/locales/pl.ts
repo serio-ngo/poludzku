@@ -1,3 +1,5 @@
+import type { Rec } from "../lib/decide.ts"
+
 export type View = {
   preset: "lifecycle" | "generic" | "custom" | "unknown"
   outcome: "open" | "done" | "closed"
@@ -7,8 +9,6 @@ export type View = {
   next: { index: number } | null
   stageNameKey?: unknown
 }
-
-const open = (v: View) => v.outcome === "open"
 
 export default {
   glyph: {
@@ -54,41 +54,12 @@ export default {
   mover: { viewer: "Ty", someone: "ktoś", agent: "agent", automation: "automat", nobody: "nikt", unknown: "brak danych" },
   outcome: { done: "gotowe", closed: "zamknięte" },
   stripLabel: (index: number, total: number, name: string) => `${index} z ${total} · ${name}`,
-  answers: {
-    happening: (v: View): string =>
-      (v.outcome === "done" ? "Zmiana weszła. Nikt nie musi nic robić."
-      : v.outcome === "closed" ? "Zadanie zamknięto bez zmiany. Nikt nie musi nic robić."
-      : v.mover.kind === "agent" ? "Agent pracuje nad zadaniem."
-      : v.mover.kind === "automation" ? "Automat sprawdza zmianę."
-      : v.mover.kind === "viewer" ? "Zadanie czeka na Ciebie."
-      : v.mover.kind === "person" || v.mover.kind === "someone" ? "Zadanie czeka na człowieka."
-      : v.mover.kind === "nobody" ? "Nikt teraz nie pracuje nad zadaniem."
-      : "Nie wiadomo, co się dzieje."),
-    stage: (v: View, name: string): string =>
-      v.outcome === "done" ? "Wszystkie etapy za nami."
-      : v.outcome === "closed" ? "Zadanie zamknięto przed końcem."
-      : v.stage ? `Etap ${v.stage.index} z ${v.stage.total}: ${name}.`
-      : "Nie wiadomo, na którym jest etapie.",
-    health: (v: View): string =>
-      !open(v) ? "Nic do sprawdzenia."
-      : v.health === "passing" ? "Tak. Sprawdzenia przeszły."
-      : v.health === "pending" ? "Praca trwa."
-      : v.health === "failed" ? "Nie. Sprawdzenie nie przeszło."
-      : v.health === "parked" ? "Wstrzymane, czeka na człowieka."
-      : v.health === "no-checks" ? "Nie zgłoszono żadnych sprawdzeń."
-      : "Nie wiadomo. Brak danych.",
-    mover: (v: View, login?: string): string =>
-      v.mover.kind === "viewer" ? "Ruch jest Twój."
-      : v.mover.kind === "person" ? `Ruch ma ${login ?? v.mover.login ?? "ktoś"}.`
-      : v.mover.kind === "someone" ? "Ruch ma ktoś."
-      : v.mover.kind === "agent" ? "Ruch ma agent."
-      : v.mover.kind === "automation" ? "Ruch ma automat."
-      : v.mover.kind === "nobody" ? "Nikt nie musi nic robić."
-      : "Nie wiadomo, kto ma ruch.",
-    next: (v: View, name: string): string =>
-      !open(v) ? "Nic dalej."
-      : v.next ? `Potem etap: ${name}.`
-      : "Nie wiadomo, co dalej.",
+  action: {
+    review: (r: Rec) => `Przejrzyj #${r.number}`,
+    fix_checks: (r: Rec) => `Napraw ${r.check}`,
+    reply: (r: Rec) => `Odpowiedz ${r.login}`,
+    merge: (r: Rec) => `Scal #${r.number}`,
+    unknown: () => "Nie wiadomo",
   },
   unavailable: {
     noAccess: "Brak dostępu",
@@ -100,11 +71,7 @@ export default {
     partial: "Lista niepełna",
   },
   details: {
-    happening: "Co się dzieje?",
-    stage: "Na jakim etapie?",
-    health: "Czy wszystko w porządku?",
-    mover: "Czyj ruch?",
-    next: "Co dalej?",
+    summary: "Szczegóły",
     checks: "Sprawdzenia (CI)",
     reviews: "Przeglądy (review)",
     labels: "Etykiety",
@@ -113,9 +80,8 @@ export default {
     deployments: "Wdrożenia",
   },
   tagline: { before: "Czyj ", marked: "ruch", after: "?" },
-  entry: { label: "owner/repo lub adres z GitHuba", placeholder: "owner/repo", button: "Otwórz", preview: "Przykładowa tablica etapów" },
+  entry: { label: "owner/repo lub adres z GitHuba", placeholder: "owner/repo", button: "Otwórz" },
   board: { mine: "Twój ruch", all: "Wszystkie" },
-  cells: { mover: "Ruch", checks: "Sprawdzenia", next: "Dalej", yours: "Twój" },
   footer: { nav: "Stopka", terms: "Regulamin", source: "Kod źródłowy" },
   nav: { lang: "EN", home: "Strona główna" },
   readAt: (time: string) => `Odczytano o ${time}`,

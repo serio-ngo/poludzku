@@ -56,9 +56,10 @@ const common = (r: Repo, d: Def, hash: string) => ({
         })),
     },
     comments: {
-        nodes: d.comments.map((c: Def) => ({
+        nodes: d.comments.map((c: Def, i: number) => ({
             body: c.body.replace("{hash}", hash),
             createdAt: minute(c.at),
+            url: `https://github.com/${r.full}/${d.head ? "pull" : "issues"}/${d.n}#issuecomment-${i + 1}`,
             author: person(c.login, c.bot),
         })),
     },

@@ -1,6 +1,7 @@
 import githubAppJwt from "universal-github-app-jwt";
 import { SITE } from "../config/site.ts";
 import { isSynthetic } from "./auth.ts";
+import { recommend, viewWith } from "./decide.ts";
 import { derive, present, specHash } from "./stages.mjs";
 import { syntheticFetch } from "./synthetic/index.ts";
 
@@ -42,7 +43,7 @@ const COMMON = (
     s: Size,
 ) => `__typename number title body state url updatedAt author{login __typename} assignees(first:10){nodes{login}}
  labels(first:50){nodes{name}} timelineItems(last:${s.tl},itemTypes:[LABELED_EVENT]){nodes{... on LabeledEvent{createdAt label{name} actor{login}}}}
- comments(last:${s.com}){nodes{body createdAt author{login __typename}}}`;
+ comments(last:${s.com}){nodes{body createdAt url author{login __typename}}}`;
 const PR_FIELDS = (
     s: Size,
 ) => `${COMMON(s)} createdAt isDraft headRefOid headRefName repository{nameWithOwner}
@@ -290,6 +291,10 @@ async function evidenceOf(n: any, c: Ctx) {
         state: n.state.toLowerCase(),
         stateReason: n.stateReason?.toLowerCase() ?? null,
         labels,
+        comments: n.comments.nodes
+            .filter((x: any) => x.author?.__typename !== "Bot")
+            .slice(-5)
+            .map((x: any) => ({ author: login(x.author), at: x.createdAt, body: x.body, url: ghUrl(x.url) })),
         assignees: n.assignees.nodes.map((a: any) => a.login),
         author: login(n.author),
         updatedAt: n.updatedAt,
@@ -324,6 +329,8 @@ export function createGithub(o: {
     const { env, viewerLogin, cache } = o;
     const viewerToken = o.viewerToken ?? (o.localGh ? env.GITHUB_DEV_TOKEN : undefined);
     const synthetic = isSynthetic(env);
+    const ai = synthetic ? undefined : env.AI;
+    const decisions = typeof caches !== "undefined" ? (caches as any).default : undefined;
     const f = o.fetch ?? (synthetic ? (syntheticFetch as typeof fetch) : globalThis.fetch);
     const budget = {
         requests: SITE.requestBudget.requests,
@@ -538,7 +545,9 @@ export function createGithub(o: {
                         n.__typename === "PullRequest"
                             ? canonicalOf(n, a.repo.fullName)
                             : undefined;
-                    return { data: { ...evidence, ...(canonical ? { canonical } : {}) } };
+                    const [rec] = canonical ? [undefined] : await recommend(ai, [evidence], SITE.decide, decisions);
+                    const { comments, ...kept } = evidence;
+                    return { data: { ...kept, rec, ...(canonical ? { canonical } : {}) } };
                 });
             }),
 
@@ -572,18 +581,15 @@ export function createGithub(o: {
                         ...issues,
                         ...prs.filter((p) => !listed.has(canonicalOf(p, c.full))),
                     ];
-                    const rows = await Promise.all(
-                        tasks.map(async (n) => {
-                            const e = await evidenceOf(n, c);
-                            return {
-                                number: n.number as number,
-                                title: n.title as string,
-                                url: e.url,
-                                updatedAt: n.updatedAt as string,
-                                view: present(derive(e as any)),
-                            };
-                        }),
-                    );
+                    const evs = await Promise.all(tasks.map((n) => evidenceOf(n, c)));
+                    const recs = await recommend(ai, evs, SITE.decide, decisions);
+                    const rows = evs.map((e, i) => ({
+                        number: e.number as number,
+                        title: e.title as string,
+                        url: e.url,
+                        updatedAt: e.updatedAt as string,
+                        view: viewWith(present(derive(e as any)), recs[i]!),
+                    }));
                     return { data: { rows, partial } };
                 });
             }),

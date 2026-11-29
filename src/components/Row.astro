@@ -10,46 +10,76 @@ interface Props {
     href: string;
     number: number;
     title: string;
+    first?: boolean;
+    link?: boolean;
 }
-const { view, lang, href, number, title } = Astro.props;
+const { view, lang, href, number, title, first = true, link = true } = Astro.props;
+const rec = view.rec;
 const mine = view.mover.kind === "viewer";
+const hot = mine && first;
+const label = rec && rec.action !== "wait" ? t(lang).action[rec.action](rec) : "";
 ---
 
-<a class:list={["card", { mine }]} href={href}>
-    <span class="t">{title}</span>
-    <span class="meta">
-        <span class="n">#{number}</span>
+<div class:list={["card", { hot }]}>
+    {
+        mine && label && (
+            <a class="act" href={rec!.href}>
+                {rec!.action === "unknown" ? <Glyph name="circle-help" lang={lang} size={20} label="" /> : <Glyph name="external-link" lang={lang} size={20} />}
+                <span>{label}</span>
+            </a>
+        )
+    }
+    {link && <a class="t" href={href}>{title}</a>}
+    <div class="meta">
+        {link && <span class="n">#{number}</span>}
         <span class="r">
             {view.health === "failed" && <Glyph name="circle-alert" lang={lang} size={20} />}
-            {mine ? <span class="chip">{t(lang).mover.viewer}</span> : <Mover view={view} lang={lang} nobody={view.outcome !== "open"} />}
+            {(!mine || !label) && <Mover view={view} lang={lang} nobody={view.outcome !== "open"} />}
         </span>
-    </span>
-</a>
+    </div>
+</div>
 
 <style>
     .card {
         display: flex;
         flex-direction: column;
-        gap: 14px;
-        padding: 14px;
+        gap: 4px;
+        padding: 6px 14px;
         border: 1px solid var(--border-default);
         border-radius: var(--radius-2);
         background: var(--surface-card);
         color: var(--text-strong);
+        container-type: inline-size;
     }
-    .card:hover,
-    .card:focus-visible {
-        border-color: var(--ink-1);
-    }
-    .mine {
+    .hot {
         background: var(--marker);
         border: var(--border-mid) solid var(--ink-1);
         box-shadow: var(--shadow-stamp);
     }
-    .mine:hover {
-        transform: translate(-1px, -1px);
+    .act,
+    .t {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--text-strong);
+        border-bottom: 0;
+    }
+    .act {
+        min-height: 44px;
+        font: 600 1.25rem / 1.2 var(--font-display);
+        overflow-wrap: anywhere;
+    }
+    @container (max-width: 220px) {
+        .act {
+            font-size: 1rem;
+        }
+    }
+    .act:hover,
+    .t:hover {
+        text-decoration: underline;
     }
     .t {
+        min-height: 44px;
         font: var(--weight-medium) 0.9375rem / 1.35 var(--font-ui);
         overflow-wrap: anywhere;
     }
@@ -68,44 +98,20 @@ const mine = view.mover.kind === "viewer";
         align-items: center;
         gap: 8px;
     }
-    .chip {
-        display: inline-flex;
-        align-items: center;
-        height: 24px;
-        padding-inline: 10px;
-        border-radius: 12px;
-        background: var(--ink-1);
-        color: var(--marker);
-        font: 600 0.75rem / 1 var(--font-ui);
-    }
     @media (max-width: 639px) {
         .card {
-            flex-direction: row;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            padding: 12px 0;
+            padding: 4px 0;
             border: 0;
             border-bottom: 1px solid var(--border-default);
             border-radius: 0;
             background: none;
             box-shadow: none;
         }
-        .mine {
+        .hot {
             border: 0;
             border-bottom: 1px solid var(--border-default);
             background: var(--marker);
             padding-inline: 8px;
-        }
-        .mine:hover {
-            transform: none;
-        }
-        .t {
-            flex: 1;
-        }
-        .meta {
-            flex: none;
-            gap: 12px;
         }
     }
 </style>

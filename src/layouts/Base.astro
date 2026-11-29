@@ -1,6 +1,7 @@
 ---
 import { Font } from "astro:assets";
 import { SITE } from "../config/site.ts";
+import { t } from "../locales/index.ts";
 import "../styles/styles.css";
 
 interface Props {
@@ -8,9 +9,9 @@ interface Props {
     lang?: "pl" | "en";
     noindex?: boolean;
     alternates?: { pl: string; en: string };
-    skipLabel?: string;
 }
-const { title, lang = "pl", noindex = false, alternates, skipLabel = "Przejdź do treści" } = Astro.props;
+const { title, lang = "pl", noindex = false, alternates } = Astro.props;
+const skipLabel = t(lang).skip;
 const canonical = new URL(Astro.url.pathname, SITE.url).href.replace(/\/$/, "");
 ---
 
@@ -57,6 +58,7 @@ const canonical = new URL(Astro.url.pathname, SITE.url).href.replace(/\/$/, "");
         min-height: 100vh;
         display: grid;
         grid-template-rows: auto 1fr auto;
+        grid-template-columns: minmax(0, 1fr);
     }
     main:focus {
         outline: none;

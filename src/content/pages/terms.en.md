@@ -5,7 +5,7 @@ lang: en
 slug: terms
 ---
 
-In force from 26 November 2026.
+In force from 29 November 2026.
 
 ## Publisher and contact
 
@@ -22,6 +22,10 @@ po ludzku shows GitHub tasks: whose move it is and what comes next. It reads dat
 
 A public repository opens without sign-in, but only when its owner has installed the App. Private repositories open only after sign-in, if you have access to them on GitHub.
 
+## Recommended move
+
+To show one next move, the server sends the task title, labels, stage, pull request numbers and states, check results, participant and requested reviewer logins and up to 5 latest comments with their author and time, each cut to 500 characters, to the Clef-flash decision model in Cloudflare Workers AI. Cloudflare does not retain this data after the model answers. The server builds every link from GitHub data. The cache keeps only the model's choice for 24 hours: the action, the chosen item and a login, never the task content.
+
 ## Signing in through GitHub
 
 You sign in through GitHub. Your browser stores one session cookie. It is HTTP-only and holds only a random identifier.
@@ -36,7 +40,7 @@ The server fetches avatars from GitHub and serves them from poludzku.info. Your 
 
 ## Tracking and cookies
 
-We do not track. There is no analytics and there are no ads. The only cookie is the session cookie after sign-in.
+We do not track. There is no analytics and there are no ads. The session cookie keeps you signed in. During sign-in the server also sets two cookies valid for 10 minutes: a sign-in safeguard and the return address.
 
 ## Personal data
 
@@ -46,7 +50,7 @@ You have the right to access your data and to have it deleted. You may also comp
 
 Processors:
 
-- Cloudflare: hosting of the service.
+- Cloudflare: hosting of the service and the Workers AI decision model.
 - GitHub: sign-in and data source, under GitHub's own terms.
 
 ## Find the Gap game
@@ -63,4 +67,4 @@ The code is licensed under MIT. The texts are licensed under CC BY 4.0.
 
 ## Changes to the terms
 
-We announce changes on this page with a new date. This version is in force from 26 November 2026.
+We announce changes on this page with a new date. This version is in force from 29 November 2026.

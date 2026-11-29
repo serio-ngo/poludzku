@@ -359,8 +359,13 @@ export function createGithub(o: {
         }
         if (res.ok) return res.json();
         const limited =
-            res.headers.get("x-ratelimit-remaining") === "0" || res.headers.has("retry-after");
-        if (res.status === 401) return fail(userToken ? "expired" : "unavailable", 401);
+            res.headers.get("x-ratelimit-remaining") === "0" ||
+            res.headers.has("retry-after") ||
+            (res.status === 403 && /rate limit/i.test(await res.text().catch(() => "")));
+        if (res.status === 401) {
+            for (const [id, t] of tokens) if (t.token === token) tokens.delete(id);
+            return fail(userToken ? "expired" : "unavailable", 401);
+        }
         if (res.status === 429 || res.status >= 500 || (res.status === 403 && limited))
             return fail("unavailable", res.status);
         return fail(
@@ -411,7 +416,7 @@ export function createGithub(o: {
             token = viewerToken;
             raw = await req(base, token);
             inst =
-                SITE.app.id || synthetic
+                (SITE.app.id && !o.localGh) || synthetic
                     ? await req(`${base}/installation`, await jwt())
                     : { id: 0 };
         } else {
@@ -535,7 +540,9 @@ export function createGithub(o: {
                         n.__typename === "PullRequest"
                             ? [n]
                             : n.closedByPullRequestsReferences.nodes.filter(
-                                  (p: any) => p.state === "OPEN",
+                                  (p: any) =>
+                                      p.state === "OPEN" &&
+                                      same(p.repository.nameWithOwner, a.repo.fullName),
                               );
                     const evidence = await evidenceOf(
                         n,
@@ -562,20 +569,23 @@ export function createGithub(o: {
                     const all = async (op: string, query: string, key: string) => {
                         const nodes: any[] = [];
                         for (let after: string | null = null; ;) {
+                            const p0 = Date.now();
                             const c: any = (await gql(a.token, op, query, { ...vars, after }))[key];
                             used++;
                             nodes.push(...c.nodes);
                             if (!c.pageInfo.hasNextPage) return nodes;
-                            if (used >= budget.requests || Date.now() - t0 > budget.milliseconds) {
+                            if (used >= budget.requests || 2 * Date.now() - p0 - t0 > budget.milliseconds) {
                                 partial = true;
                                 return nodes;
                             }
                             after = c.pageInfo.endCursor;
                         }
                     };
-                    const issues = await all("Issues", ISSUES, "issues");
-                    const prs = await all("Prs", PRS, "pullRequests");
-                    const c = await ctxOf(a);
+                    const [issues, prs, c] = await Promise.all([
+                        all("Issues", ISSUES, "issues"),
+                        all("Prs", PRS, "pullRequests"),
+                        ctxOf(a),
+                    ]);
                     const listed = new Set(issues.map((n) => n.number));
                     const tasks = [
                         ...issues,

@@ -175,15 +175,12 @@ export async function recommend(ai: Ai | undefined, evs: any[], opts: Opts, cach
         const bytes = new TextEncoder().encode(JSON.stringify({ url: ev.url, model: opts.model, state, questions }));
         const hash = await crypto.subtle.digest("SHA-256", bytes);
         const key = `https://decide.invalid/${[...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, "0")).join("")}`;
-        const hit = await Promise.resolve(cache?.match(key)).then((r) => r?.json(), () => undefined).catch(() => undefined);
-        const cached = parse(hit, questions);
+        const hit: any = await Promise.resolve(cache?.match(key)).then((r) => r?.json(), () => undefined).catch(() => undefined);
+        const cached = NAMES.every((n) => Object.hasOwn(questions[n].criteria, hit?.[n]?.choice) && hit[n].p >= 0 && hit[n].p <= 1) ? (hit as Decision) : null;
         if (cached) return cached;
         const raw: any = await ai.run(opts.model, { model: "clef-flash", state, questions });
         const d = parse(raw, questions);
-        if (d) {
-            const answers = Object.fromEntries(NAMES.map((n) => [n, { choice: raw.answers[n].choice, probabilities: raw.answers[n].probabilities }]));
-            await Promise.resolve(cache?.put(key, new Response(JSON.stringify({ answers }), { headers: { "Cache-Control": "max-age=86400" } }))).catch(() => {});
-        }
+        if (d) await Promise.resolve(cache?.put(key, new Response(JSON.stringify(d), { headers: { "Cache-Control": "max-age=86400" } }))).catch(() => {});
         return d;
     };
     const out = await Promise.all(

@@ -1,6 +1,7 @@
 import type { Dict } from "./index.ts"
 
 const en: Dict = {
+  skip: "Skip to content",
   glyph: {
     hourglass: { word: "waiting" },
     "circle-dashed": { word: "working" },

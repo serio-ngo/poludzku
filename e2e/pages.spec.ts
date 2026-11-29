@@ -132,6 +132,14 @@ test("Your move and a task page do not scroll sideways at 320 px", async ({ page
     expect(await flat()).toBe(true);
 });
 
+test("a board wider than the window scrolls inside itself and keeps sign-out in view", async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 700 });
+    await page.goto("/sign-in");
+    await page.goto("/gh/example/website?mine=0");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await expect(page.getByRole("banner").getByRole("button", { name: pl.glyph["log-out"].word })).toBeInViewport();
+});
+
 test("every control on Your move, the board and a task page is at least 44 px at 320 px", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 700 });
     await page.goto("/sign-in");

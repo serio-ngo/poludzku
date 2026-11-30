@@ -2,7 +2,7 @@
 import Glyph from "../components/Glyph.astro";
 import Row from "../components/Row.astro";
 import Unavailable from "../components/Unavailable.astro";
-import { board, mine } from "../components/view.ts";
+import { board, mine, step } from "../components/view.ts";
 import { clock } from "../lib/format.ts";
 import { t } from "../locales/index.ts";
 import type { Lang } from "../components/view.ts";
@@ -21,7 +21,8 @@ const base = `${lang === "en" ? "/en" : ""}/gh/${owner}/${repo}`;
 const github = `https://github.com/${owner}/${repo}`;
 const time = clock(readAt);
 const viewer = Astro.locals.viewer;
-const mineRows = mine(rows);
+const mineRows = mine(rows, viewer?.login);
+const next = step(rows);
 const mineParam = Astro.url.searchParams.get("mine");
 const onlyMine = !!viewer && (mineParam === "1" || (mineParam !== "0" && mineRows.length > 0));
 const shown = onlyMine ? mineRows : rows;
@@ -42,6 +43,18 @@ const columns = board(shown, lang);
     <a class="gl" href={github}><Glyph name="external-link" lang={lang} /></a>
     <time datetime={readAt}>{time}</time>
 </div>
+{
+    next && (
+        <section class="step" aria-labelledby="step-h">
+            <h2 id="step-h">{d.board.step}</h2>
+            {"row" in next ? (
+                <Row view={next.row.view} lang={lang} href={`${base}/${next.row.number}`} number={next.row.number} title={next.row.title} />
+            ) : (
+                <p>{next.state === "none" ? d.board.noAction : d.board.unknownStep}</p>
+            )}
+        </section>
+    )
+}
 {
     onlyMine && shown.length > 0 && (
         <ol class="moves">
@@ -123,6 +136,18 @@ const columns = board(shown, lang);
     time {
         font: 0.75rem / 1 var(--font-mono);
         color: var(--text-faint);
+    }
+    .step {
+        max-width: 40rem;
+        margin-bottom: var(--space-6);
+    }
+    .step h2 {
+        margin: 0 0 8px;
+        font: 600 0.875rem / 1.2 var(--font-ui);
+        color: var(--text-muted);
+    }
+    .step p {
+        margin: 0;
     }
     .moves {
         display: grid;

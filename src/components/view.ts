@@ -32,8 +32,22 @@ export const board = <R extends { updatedAt: string; view: View }>(rows: R[], la
     return columns;
 };
 
-const ORDER = ["fix_checks", "reply", "review", "merge", "unknown"];
-export const mine = <R extends { updatedAt: string; view: View }>(rows: R[]) =>
+const ORDER = ["fix_checks", "address_review", "unblock", "answer_spec", "approve_spec", "approve_tests", "reply", "review", "merge", "unknown"];
+const byOrder = <R extends { updatedAt: string; view: View }>(a: R, b: R) => ORDER.indexOf(a.view.rec!.action) - ORDER.indexOf(b.view.rec!.action) || a.updatedAt.localeCompare(b.updatedAt);
+export const mine = <R extends { updatedAt: string; view: View }>(rows: R[], viewer?: string) =>
     rows
-        .filter((r) => r.view.mover.kind === "viewer" && r.view.rec && r.view.rec.action !== "wait")
-        .sort((a, b) => ORDER.indexOf(a.view.rec!.action) - ORDER.indexOf(b.view.rec!.action) || a.updatedAt.localeCompare(b.updatedAt));
+        .filter((r) => {
+            const rec = r.view.rec;
+            if (!rec || rec.action === "wait") return false;
+            return r.view.mover.kind === "viewer" || (!!viewer && rec.action === "review" && !!rec.reviewers?.includes(viewer));
+        })
+        .sort(byOrder);
+
+export const step = <R extends { updatedAt: string; view: View }>(rows: R[]): { row: R } | { state: "none" | "unknown" } | undefined => {
+    if (!rows.length) return undefined;
+    const open = rows.filter((r) => r.view.rec && !["wait", "unknown"].includes(r.view.rec.action));
+    const life = open.filter((r) => r.view.rec!.source === "lifecycle").sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
+    const row = life ?? open.filter((r) => r.view.rec!.source !== "lifecycle").sort(byOrder)[0];
+    if (row) return { row };
+    return { state: rows.some((r) => r.view.rec?.action === "unknown") ? "unknown" : "none" };
+};

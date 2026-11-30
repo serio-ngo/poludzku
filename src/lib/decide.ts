@@ -1,4 +1,4 @@
-import { derive, present } from "./stages.mjs";
+import { changesRequested, derive, present } from "./stages.mjs";
 
 type Cache = { match(key: string): Promise<Response | undefined>; put(key: string, res: Response): Promise<void> };
 type Opts = { model: string; threshold: number; deadlineMs: number; maxTasks: number };
@@ -6,7 +6,9 @@ type Ai = { run(model: string, input: unknown): Promise<unknown> };
 type Choice = { choice: string; p: number };
 type Decision = { action: Choice; evidence: Choice; who: Choice };
 export type Rec = {
-    action: keyof typeof ACTIONS;
+    action: Model | "address_review" | "answer_spec" | "approve_spec" | "approve_tests" | "unblock";
+    source: "lifecycle" | "rules" | "model";
+    reviewers?: string[];
     href: string;
     mover: { kind: string; login?: string };
     number?: number;
@@ -24,6 +26,7 @@ const ACTIONS = {
     wait: "Someone else or automation moves next.",
     unknown: "The state does not say what happens next.",
 };
+type Model = keyof typeof ACTIONS;
 const NAMES = ["action", "evidence", "who"] as const;
 const bad = (c: string) => !["success", "neutral", "skipped", "pending"].includes(c);
 
@@ -91,10 +94,15 @@ function parse(raw: any, questions: Record<string, { criteria: Record<string, st
     return out;
 }
 
-function build(ev: any, action: Rec["action"], f: { pr?: any; check?: any; comment?: any; url?: string; mover: any }): Rec {
+function build(ev: any, action: Rec["action"], f: { pr?: any; check?: any; comment?: any; url?: string; mover: any; source?: Rec["source"] }): Rec {
     const href = {
         review: f.pr?.url,
         merge: f.pr?.url,
+        address_review: f.pr?.url,
+        approve_tests: f.pr && `${f.pr.url}/files`,
+        answer_spec: f.url,
+        approve_spec: f.url,
+        unblock: f.url,
         fix_checks: f.check?.url ?? (f.pr && `${f.pr.url}/checks`),
         reply: f.comment?.url,
         unknown: f.url,
@@ -104,31 +112,46 @@ function build(ev: any, action: Rec["action"], f: { pr?: any; check?: any; comme
         action,
         href: gh(href) ?? gh(ev.url) ?? "",
         mover: f.mover,
-        number: action === "review" || action === "merge" ? f.pr.number : ev.number,
+        source: f.source ?? "rules",
+        number: ["review", "merge", "address_review", "approve_tests"].includes(action) ? f.pr.number : ev.number,
+        ...(action === "review" ? { reviewers: f.pr.requestedReviewers } : {}),
         ...(action === "fix_checks" ? { check: f.check?.name } : {}),
         ...(action === "reply" ? { login: f.comment.author } : {}),
     };
 }
 
+const SPEC: Record<number, Rec["action"]> = { 2: "answer_spec", 3: "approve_spec", 5: "approve_tests" };
 const plan = (view: any, ev: any): [Rec["action"], any] => {
     const pr = activePr(ev);
     const check = failing(pr);
     const comment = lastReply(ev);
-    const action =
-        view.mover.kind === "unknown"
-            ? "unknown"
-            : view.mover.kind !== "viewer"
-              ? "wait"
-              : check
-                ? "fix_checks"
-                : pr?.requestedReviewers.includes(ev.viewer)
-                  ? "review"
-                  : pr && !pr.draft && view.health === "passing"
-                    ? "merge"
-                    : comment
-                      ? "reply"
-                      : "unknown";
-    return [action, { pr, check, comment, url: comment?.url, mover: view.mover }];
+    const marker = ev.spec.markers.at(-1);
+    const idle = ["agent", "automation", "nobody"].includes(view.mover.kind);
+    const base = view.mover.kind === "unknown" ? "unknown" : idle ? "wait" : undefined;
+    const ladder = (life: boolean): Rec["action"] =>
+        check
+            ? "fix_checks"
+            : pr && changesRequested(pr)
+              ? "address_review"
+              : !life && pr?.requestedReviewers.includes(view.mover.login)
+                ? "review"
+                : pr && !pr.draft && view.health === "passing"
+                  ? "merge"
+                  : !life && comment
+                    ? "reply"
+                    : "unknown";
+    const record =
+        view.preset === "lifecycle" &&
+        (ev.spec.markers.length ||
+            ev.writeTests.length ||
+            ev.statusUrl ||
+            pr?.statusUrl ||
+            [...ev.labels, ...(pr?.labels ?? [])].some((l: any) => l.name === "spec-ok" || l.name === "needs-human") ||
+            pr?.reviews.some((r: any) => /^tests-ok/i.test(r.body.trim())));
+    const life = record ? (base ?? (view.health === "parked" ? "unblock" : view.stage?.index === 7 ? ladder(true) : SPEC[view.stage?.index])) : undefined;
+    const action = life ?? base ?? ladder(false);
+    const url = { answer_spec: marker?.url, approve_spec: marker?.url, unblock: ev.statusUrl ?? pr?.statusUrl }[action as string] ?? (life ? undefined : comment?.url);
+    return [action, { pr, check, comment, url, mover: view.mover, source: life ? "lifecycle" : "rules" }];
 };
 const rulesOf = (ev: any) => build(ev, ...plan(present(derive(ev)), ev));
 
@@ -136,7 +159,7 @@ function use(ev: any, d: Decision, rules: Rec, threshold: number): Rec {
     const view = present(derive(ev));
     if (view.outcome !== "open") return rules;
     if (d.action.p < threshold || d.evidence.p < threshold || d.who.p < threshold) return rules;
-    const action = d.action.choice as Rec["action"];
+    const action = d.action.choice as Model;
     const [kind, id = ""] = d.evidence.choice.split(/:(.*)/s);
     const picked =
         kind === "pr"
@@ -151,7 +174,7 @@ function use(ev: any, d: Decision, rules: Rec, threshold: number): Rec {
     const comment = (kind === "comment" ? picked : undefined) ?? lastReply(ev);
     const ok = {
         review: pr?.state === "open",
-        merge: pr?.state === "open" && !pr.draft && !failing(pr) && view.health === "passing",
+        merge: pr?.state === "open" && !pr.draft && !failing(pr) && !changesRequested(pr) && view.health === "passing",
         fix_checks: !!check && bad(check.conclusion),
         reply: !!comment && comment.author !== ev.viewer,
         wait: true,
@@ -160,13 +183,13 @@ function use(ev: any, d: Decision, rules: Rec, threshold: number): Rec {
     if (!ok) return rules;
     const who = d.who.choice;
     const mover = who === "agent" || who === "nobody" ? { kind: who } : { kind: who === ev.viewer ? "viewer" : "person", login: who };
-    return build(ev, action, { pr, check, comment, url: picked?.url, mover });
+    return build(ev, action, { pr, check, comment, url: picked?.url, mover, source: "model" });
 }
 
 export async function recommend(ai: Ai | undefined, evs: any[], opts: Opts, cache?: Cache): Promise<Rec[]> {
     const rules = evs.map(rulesOf);
     if (!ai) return rules;
-    const newest = new Set([...evs.keys()].sort((a, b) => evs[b].updatedAt.localeCompare(evs[a].updatedAt)).slice(0, opts.maxTasks));
+    const newest = new Set([...evs.keys()].filter((i) => rules[i]!.source !== "lifecycle").sort((a, b) => evs[b].updatedAt.localeCompare(evs[a].updatedAt)).slice(0, opts.maxTasks));
     let timer: ReturnType<typeof setTimeout>;
     const late = new Promise<null>((r) => (timer = setTimeout(() => r(null), opts.deadlineMs)));
     const ask = async (ev: any) => {

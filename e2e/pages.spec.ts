@@ -166,3 +166,23 @@ test("a viewer with no action defaults to All", async ({ page }) => {
     await expect(page.locator(".seg a[aria-current=page]")).toContainText(pl.board.all);
     await expect(page.locator("ol.board")).toBeVisible();
 });
+
+test("signed out, the repository shows one step block with an action link to GitHub in both languages", async ({ page }) => {
+    for (const [path, locale] of [
+        ["/gh/example/website", pl],
+        ["/en/gh/example/website", en],
+    ] as const) {
+        await page.goto(path);
+        const block = page.getByRole("region", { name: locale.board.step, exact: true });
+        await expect(block.getByRole("link").first()).toHaveAttribute("href", /^https:\/\/github\.com\//);
+    }
+});
+
+test("signed out, a row whose mover is someone else shows its action link beside the mover in both languages", async ({ page }) => {
+    for (const path of ["/gh/example/website?mine=0", "/en/gh/example/website?mine=0"]) {
+        await page.goto(path);
+        const card = page.locator("ol.board .card", { has: page.locator("a.act") }).first();
+        await expect(card.locator("a.act")).toHaveAttribute("href", /^https:\/\/github\.com\//);
+        await expect(card.locator(".meta .r")).not.toBeEmpty();
+    }
+});

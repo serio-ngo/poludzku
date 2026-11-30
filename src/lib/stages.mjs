@@ -2,6 +2,10 @@ export const PRESETS = { lifecycle: { total: 7 }, generic: { total: 5 } };
 
 const good = (c) => c === 'success' || c === 'neutral' || c === 'skipped';
 const waiting = (c) => c == null || c === 'pending';
+export const changesRequested = (pr) => {
+  const cur = pr.reviews.filter((r) => r.state !== 'DISMISSED' && r.commitId === pr.headSha);
+  return cur.some((r) => r.state === 'CHANGES_REQUESTED' && !cur.some((o) => o.author === r.author && o.state === 'APPROVED' && o.at > r.at));
+};
 const latest = (list) => list.reduce((a, b) => (!a || b.at > a.at ? b : a), null);
 
 export async function specHash(title, body) {
@@ -37,9 +41,10 @@ export function derive(ev) {
       : (open[0] ?? (linked.some((p) => p.state === 'merged') ? undefined : null));
   note('pr', pr ? `#${pr.number}` : pr === null ? 'none' : 'unknown');
 
-  const runs = pr
+  const scoped = pr
     ? ev.runs.filter((r) => r.prNumber === pr.number && r.headSha === pr.headSha)
     : pr === null ? ev.runs.filter((r) => r.taskNumber === ev.number) : [];
+  const runs = scoped.filter((r) => !scoped.some((o) => o.name === r.name && o.id > r.id));
   const live = runs.filter((r) => r.status !== 'completed');
   const items = pr?.checks.items ?? [];
   const labels = [...ev.labels, ...(pr?.labels ?? [])].map((l) => l.name);
@@ -87,7 +92,7 @@ export function derive(ev) {
     if (!locked) return unknown('tests-ok lock unverified');
     note('lock', `verified for ${pr.headSha}`);
     if (pr.draft) return stage(6, deliver ? { kind: 'agent' } : wait ? { kind: 'automation' } : pr.assignees.length ? person(pr.assignees[0]) : doer, 'tests approved, draft');
-    return stage(7, bad ? doer : wait ? { kind: 'automation' } : reviewer(), 'tests approved, ready');
+    return stage(7, bad || changesRequested(pr) ? doer : wait ? { kind: 'automation' } : reviewer(), 'tests approved, ready');
   };
 
   const generic = () => {
@@ -96,7 +101,7 @@ export function derive(ev) {
     if (pr.draft) return stage(2, agent ?? doer, 'draft');
     if (!pr.reviewsComplete) return unknown('reviews incomplete');
     const cur = pr.reviews.filter((r) => r.state !== 'DISMISSED' && r.commitId === pr.headSha);
-    if (cur.some((r) => r.state === 'CHANGES_REQUESTED' && !cur.some((o) => o.author === r.author && o.state === 'APPROVED' && o.at > r.at))) return stage(5, agent ?? doer, 'changes requested');
+    if (changesRequested(pr)) return stage(5, agent ?? doer, 'changes requested');
     if (cur.length) return stage(4, bad ? doer : reviewer(), 'review');
     if (bad || wait) return stage(3, bad ? doer : { kind: 'automation' }, 'checks');
     return gap ? unknown('checks incomplete') : stage(4, reviewer(), 'checks complete');

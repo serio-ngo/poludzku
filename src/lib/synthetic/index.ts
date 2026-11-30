@@ -104,6 +104,7 @@ const prNode = (r: Repo, d: Def) => ({
         pageInfo: { hasNextPage: false },
         nodes: d.closes.map((number: number) => ({
             number,
+            state: r.issues.find((i) => i.number === number)?.state ?? "OPEN",
             repository: { nameWithOwner: r.full },
         })),
     },

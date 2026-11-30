@@ -22,7 +22,7 @@ const label = rec && rec.action !== "wait" ? t(lang).action[rec.action](rec) : "
 
 <div class:list={["card", { hot }]}>
     {
-        mine && label && (
+        label && (
             <a class="act" href={rec!.href}>
                 {rec!.action === "unknown" ? <Glyph name="circle-help" lang={lang} size={20} label="" /> : <Glyph name="external-link" lang={lang} size={20} />}
                 <span>{label}</span>

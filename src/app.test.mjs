@@ -228,20 +228,20 @@ const reply = (input, pick) => {
     return { answers: Object.fromEntries(Object.entries(input.questions).map(([k, q]) => [k, one(q, pick[k])])) };
 };
 const stub = (pick, ms = 0) => ({ run: async (_m, input) => (ms && (await new Promise((r) => setTimeout(r, ms))), reply(input, pick)) });
-const GOOD = { action: ["review", 0.94], evidence: ["pr:18", 0.9], who: ["ola", 0.9] };
+const GOOD = { action: ["review", 0.94], evidence: ["pr:28", 0.9], who: ["ola", 0.9] };
 
 test("a confident model answer on an open pull request recommends review with that pull request's link", async () => {
     const { recommend } = await decide();
-    const ev = await taskOf(8);
+    const ev = await taskOf(9, "extra");
     const [r] = await recommend(stub(GOOD), [ev], OPTS);
     assert.equal(r.action, "review");
-    assert.equal(r.href, "https://github.com/example/website/pull/18");
+    assert.equal(r.href, "https://github.com/example/extra/pull/28");
     assert.equal(r.mover.kind, "viewer");
 });
 
 test("a failed, empty, unsure, unknown-evidence, unknown-who or late model answer falls back to the rules result", async () => {
     const { recommend } = await decide();
-    const ev = await taskOf(8);
+    const ev = await taskOf(9, "extra");
     const want = await rulesOf(ev);
     const cases = [
         { run: async () => { throw new Error("down"); } },
@@ -260,7 +260,7 @@ test("a failed, empty, unsure, unknown-evidence, unknown-who or late model answe
 
 test("a confident unknown answer overrides a rules move for the viewer", async () => {
     const { recommend } = await decide();
-    const ev = await taskOf(8);
+    const ev = await taskOf(9, "extra");
     assert.notEqual((await rulesOf(ev)).action, "unknown");
     const [r] = await recommend(stub({ action: ["unknown", 0.88], evidence: ["task", 0.9], who: ["ola", 0.9] }), [ev], OPTS);
     assert.equal(r.action, "unknown");
@@ -268,17 +268,17 @@ test("a confident unknown answer overrides a rules move for the viewer", async (
 
 test("without an AI binding every task gets the rules result", async () => {
     const { recommend } = await decide();
-    const evs = [await taskOf(3), await taskOf(8), await taskOf(10)];
+    const evs = [await taskOf(3), await taskOf(9, "extra"), await taskOf(10)];
     const got = await recommend(undefined, evs, OPTS);
-    assert.deepEqual(got.map((x) => x.action), ["unknown", "review", "wait"]);
+    assert.deepEqual(got.map((x) => x.action), ["approve_spec", "review", "fix_checks"]);
 });
 
 test("only the most recently updated tasks up to maxTasks are sent to the model", async () => {
     const { recommend } = await decide();
     const evs = [
-        { ...(await taskOf(3)), updatedAt: "2026-02-01T08:01:00Z" },
-        { ...(await taskOf(8)), updatedAt: "2026-02-01T08:03:00Z" },
-        { ...(await taskOf(9)), updatedAt: "2026-02-01T08:02:00Z" },
+        { ...(await taskOf(1, "store")), updatedAt: "2026-02-01T08:01:00Z" },
+        { ...(await taskOf(9, "extra")), updatedAt: "2026-02-01T08:03:00Z" },
+        { ...(await taskOf(3, "store")), updatedAt: "2026-02-01T08:02:00Z" },
     ];
     let calls = 0;
     const got = await recommend({ run: async () => (calls++, {}) }, evs, { ...OPTS, maxTasks: 2 });
@@ -289,7 +289,7 @@ test("only the most recently updated tasks up to maxTasks are sent to the model"
 
 test("twenty tasks are decided in parallel within the deadline", async () => {
     const { recommend } = await decide();
-    const base = await taskOf(8);
+    const base = await taskOf(9, "extra");
     const evs = Array.from({ length: 20 }, (_, i) => ({ ...base, number: 100 + i }));
     const t0 = Date.now();
     const got = await recommend(stub(GOOD, 100), evs, OPTS);
@@ -300,7 +300,7 @@ test("twenty tasks are decided in parallel within the deadline", async () => {
 test("the state sent to the model holds only allowed facts and at most 500 characters of recent human comments", async () => {
     const { stateOf } = await decide();
     const ev = {
-        ...(await taskOf(8)),
+        ...(await taskOf(9, "extra")),
         comments: [
             { author: "ben", at: "2026-02-01T09:00:00Z", body: "x".repeat(2000) },
         ],
@@ -320,14 +320,14 @@ test("the state sent to the model holds only allowed facts and at most 500 chara
 test("rules recommendations on the synthetic tasks use a known action and a github link", async () => {
     for (const [repo, n] of [["website", 3], ["website", 6], ["website", 8], ["website", 9], ["website", 10], ["website", 11], ["store", 5], ["custom", 4]]) {
         const r = await rulesOf(await taskOf(n, repo));
-        assert.ok(["review", "fix_checks", "reply", "merge", "wait", "unknown"].includes(r.action), `${repo}#${n}`);
+        assert.ok(["review", "fix_checks", "reply", "merge", "wait", "unknown", "approve_spec", "answer_spec", "approve_tests", "unblock", "address_review"].includes(r.action), `${repo}#${n}`);
         assert.ok(r.href.startsWith("https://github.com/"), `${repo}#${n}`);
     }
 });
 
 test("a malformed model answer falls back to the rules result", async () => {
     const { recommend } = await decide();
-    const ev = await taskOf(8);
+    const ev = await taskOf(9, "extra");
     const want = await rulesOf(ev);
     const pick = { action: ["unknown", 0.9], evidence: ["task", 0.9], who: ["ola", 0.9] };
     const broken = {
@@ -351,7 +351,7 @@ test("a malformed model answer falls back to the rules result", async () => {
 
 test("fix_checks from the model without a failing check falls back to the rules result", async () => {
     const { recommend } = await decide();
-    const ev = await taskOf(8);
+    const ev = await taskOf(9, "extra");
     const want = await rulesOf(ev);
     assert.notEqual(want.action, "fix_checks");
     const [r] = await recommend(stub({ action: ["fix_checks", 0.9], evidence: ["task", 0.9], who: ["ola", 0.9] }), [ev], OPTS);
@@ -365,7 +365,7 @@ test("a repeated task is answered from the cache with one model call and the sam
         match: async (k) => (store.has(k) ? new Response(store.get(k)) : undefined),
         put: async (k, res) => void store.set(k, await res.text()),
     };
-    const ev = await taskOf(8);
+    const ev = await taskOf(9, "extra");
     let calls = 0;
     const ai = { run: async (m, input) => (calls++, stub(GOOD).run(m, input)) };
     const first = await recommend(ai, [ev], OPTS, cache);
@@ -385,7 +385,7 @@ test("a bot comment on a task the viewer moves is dropped by the adapter, so no 
 const PICK = (action, evidence, who = "ola") => ({ action: [action, 0.9], evidence: [evidence, 0.9], who: [who, 0.9] });
 const comment = (author) => ({ author, at: "2026-02-01T09:00:00Z", body: "Invented question?", url: "https://github.com/example/custom/issues/1#issuecomment-9" });
 const variants = async () => {
-    const eight = await taskOf(8);
+    const eight = await taskOf(9, "extra");
     const one = await taskOf(1, "custom");
     return {
         fix_checks: withPr(eight, { author: "ola", checks: checksOf(eight, "failure") }),
@@ -410,15 +410,15 @@ test("rules recommend fix_checks, merge and reply, and never reply to the viewer
 test("model answers the evidence does not support fall back to the rules result", async () => {
     const { recommend } = await decide();
     const v = await variants();
-    const eight = await taskOf(8);
+    const eight = await taskOf(9, "extra");
     const merged = withPr(eight, { state: "merged" });
     const draftMerge = { ...v.merge, prs: [{ ...v.merge.prs[0], draft: true }] };
     const failMerge = { ...v.merge, prs: [{ ...v.merge.prs[0], checks: checksOf(eight, "failure") }] };
     const cases = [
         [eight, PICK("fix_checks", "check:ci")],
-        [merged, PICK("review", "pr:18")],
-        [draftMerge, PICK("merge", "pr:18")],
-        [failMerge, PICK("merge", "pr:18")],
+        [merged, PICK("review", "pr:28")],
+        [draftMerge, PICK("merge", "pr:28")],
+        [failMerge, PICK("merge", "pr:28")],
         [v.mine, PICK("reply", "comment:0")],
         [v.reply, { ...PICK("reply", "comment:0"), who: ["ola", 0.79] }],
     ];
@@ -436,7 +436,7 @@ test("the cache holds only the three choices with their probability and changes 
         match: async (k) => (store.has(k) ? new Response(store.get(k)) : undefined),
         put: async (k, res) => void store.set(k, await res.text()),
     };
-    const ev = await taskOf(8);
+    const ev = await taskOf(9, "extra");
     let calls = 0;
     const ai = { run: async (m, input) => (calls++, stub(GOOD).run(m, input)) };
     await recommend(ai, [ev], OPTS, cache);
@@ -453,24 +453,74 @@ test("a cached answer that fails validation is replaced by a model call", async 
     const cache = { match: async () => new Response(JSON.stringify({ answers: {} })), put: async () => {} };
     let calls = 0;
     const ai = { run: async (m, input) => (calls++, stub(GOOD).run(m, input)) };
-    const [r] = await recommend(ai, [await taskOf(8)], OPTS, cache);
+    const [r] = await recommend(ai, [await taskOf(9, "extra")], OPTS, cache);
     assert.equal(calls, 1);
     assert.equal(r.action, "review");
 });
 
-test("Your move orders fix_checks, reply, review, merge, unknown then the longest waiting first", () => {
+test("Your move orders unblock, fix checks, address the review, answer the spec questions, reply, approve the spec, approve the tests, review, merge, unknown then the longest waiting first", () => {
     const row = (action, updatedAt, kind = "viewer") => ({ updatedAt, view: { mover: { kind }, rec: { action } } });
     const rows = [
         row("unknown", "2026-02-01T08:01:00Z"),
         row("merge", "2026-02-01T08:01:00Z"),
         row("review", "2026-02-01T08:09:00Z"),
         row("review", "2026-02-01T08:02:00Z"),
+        row("approve_tests", "2026-02-01T08:03:00Z"),
+        row("approve_spec", "2026-02-01T08:04:00Z"),
         row("reply", "2026-02-01T08:05:00Z"),
+        row("answer_spec", "2026-02-01T08:06:00Z"),
+        row("address_review", "2026-02-01T08:07:00Z"),
         row("fix_checks", "2026-02-01T08:07:00Z"),
+        row("unblock", "2026-02-01T08:08:00Z"),
+        row("unblock", "2026-02-01T08:02:00Z"),
         row("wait", "2026-02-01T08:00:00Z"),
         row("review", "2026-02-01T08:00:00Z", "person"),
     ];
     assert.deepEqual(mine(rows).map((r) => [r.view.rec.action, r.updatedAt.slice(14, 16)]), [
-        ["fix_checks", "07"], ["reply", "05"], ["review", "02"], ["review", "09"], ["merge", "01"], ["unknown", "01"],
+        ["unblock", "02"], ["unblock", "08"], ["fix_checks", "07"], ["address_review", "07"], ["answer_spec", "06"], ["reply", "05"], ["approve_spec", "04"], ["approve_tests", "03"], ["review", "02"], ["review", "09"], ["merge", "01"], ["unknown", "01"],
     ]);
+});
+
+test("a Lifecycle task gets the human step the Lifecycle waits on with its record as evidence, without asking the model", async () => {
+    const { recommend } = await decide();
+    const [a, b, c] = [await taskOf(1, "flow"), await taskOf(2, "flow"), await taskOf(3, "flow")];
+    let calls = 0;
+    const ai = { run: async (m, input) => (calls++, stub(PICK("merge", "task")).run(m, input)) };
+    const got = await recommend(ai, [a, b, c], OPTS);
+    assert.deepEqual(
+        got.slice(0, 2).map((r) => [r.action, r.mover.login, r.href]),
+        [
+            ["approve_spec", "ola", "https://github.com/example/flow/issues/1#issuecomment-1"],
+            ["unblock", "ola", "https://github.com/example/flow/issues/2#issuecomment-1"],
+        ],
+    );
+    assert.equal(calls, 1);
+    assert.equal(got[2].action, "wait");
+});
+
+test("a ready Lifecycle pull request goes to merge, and a change request on its head sends the author to address the review", async () => {
+    const { recommend } = await decide();
+    const ev = await taskOf(6, "flow", BEN);
+    const ready = await rulesOf(ev);
+    assert.deepEqual([ready.action, ready.mover.login], ["merge", "ben"]);
+    const head = ev.prs[0].headSha;
+    const changes = { author: "ben", state: "CHANGES_REQUESTED", body: "Fix", commitId: head, at: "2026-02-01T09:30:00Z" };
+    const lifecycle = withPr(ev, { reviews: [...ev.prs[0].reviews, changes] });
+    const lc = await rulesOf(lifecycle);
+    assert.deepEqual([lc.action, lc.mover.login], ["address_review", "ala"]);
+    const generic = await taskOf(5, "store", {});
+    const [gen] = await recommend(stub(PICK("merge", "pr:15", "ala")), [generic], OPTS);
+    assert.deepEqual([gen.action, gen.mover.login], ["address_review", "ala"]);
+});
+
+test("each requested reviewer gets the task, a superseded failure stops counting, a closed issue's pull request opens itself", async () => {
+    for (const who of [OLA, BEN]) {
+        const rows = (await api(who).listTasks("example", "extra")).data.rows;
+        assert.ok(mine(rows).some((r) => r.number === 25), who.viewerLogin);
+    }
+    const ev = await taskOf(26, "extra", {});
+    assert.equal(present(derive(ev)).health, "passing");
+    const lint = { ...ev.runs[0], id: 303, name: "lint", conclusion: "failure" };
+    assert.equal(present(derive({ ...ev, runs: [...ev.runs, lint] })).health, "failed");
+    assert.equal((await api().getTask("example", "extra", 27)).data.canonical, undefined);
 });

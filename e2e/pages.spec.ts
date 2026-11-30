@@ -81,7 +81,7 @@ test("the landing main holds one heading, one labelled field and one button", as
     }
 });
 
-const codes = /\b(review|fix_checks|inspect_checks|unknown)\b|\d+\/\d+/;
+const codes = /\b(address_review|approve_spec|approve_tests|answer_spec|fix_checks|inspect_checks|unblock|unknown)\b|\d+\/\d+/;
 
 test("Your move is the default view of a signed-in viewer and ?mine=0 shows the board", async ({
     page,
@@ -165,4 +165,57 @@ test("a viewer with no action defaults to All", async ({ page }) => {
     await page.goto("/gh/example/store");
     await expect(page.locator(".seg a[aria-current=page]")).toContainText(pl.board.all);
     await expect(page.locator("ol.board")).toBeVisible();
+});
+
+test("the repository step is the same for every reader and Your move stays personal", async ({
+    browser,
+    page,
+}) => {
+    const step = (p: typeof page) => p.locator(".head + section");
+    await page.goto("/sign-in?as=ben");
+    const ben = page;
+    const anon = await (await browser.newContext()).newPage();
+    for (const p of [ben, anon]) {
+        await p.goto("/gh/example/step");
+        const s = step(p);
+        await expect(s.getByRole("heading", { level: 2, name: "Następny krok", exact: true })).toBeVisible();
+        await expect(s.getByRole("link")).toHaveCount(1);
+        await expect(s.getByRole("link")).toHaveAttribute(
+            "href",
+            "https://github.com/example/step/issues/5#issuecomment-1",
+        );
+        await expect(s.getByRole("link")).toContainText("Opis do zatwierdzenia");
+        await expect(s.getByText("mia", { exact: true })).toBeVisible();
+    }
+    await expect(ben.locator("ol.moves a[href='/gh/example/step/7']")).toHaveCount(1);
+    await anon.goto("/gh/example/agents");
+    await expect(anon.locator(".head + section")).toContainText("Nic nie czeka na ludzi");
+    await anon.goto("/gh/example/unclear");
+    await expect(anon.locator(".head + section")).toContainText("Nie wiadomo, co dalej");
+});
+
+test("signed-out readers see each action link in neutral wording with the responsible person beside it", async ({
+    page,
+}) => {
+    const neutral = {
+        pl: /^(Do przejrzenia #\d+|Do scalenia #\d+|Do poprawy po przeglądzie #\d+|Testy do zatwierdzenia #\d+|Opis do zatwierdzenia|Pytania do opisu czekają na odpowiedź|Zablokowane: zobacz status|Do naprawy: .+|Do odpowiedzi: .+|Nie wiadomo)$/,
+        en: /^(To review #\d+|To merge #\d+|Review to address on #\d+|Tests to approve on #\d+|Description to approve|Questions on the description await an answer|Blocked: see the status|To fix: .+|Reply due: .+|Unclear)$/,
+    };
+    for (const [path, lang] of [
+        ["/gh/example/website", "pl"],
+        ["/en/gh/example/website", "en"],
+    ] as const) {
+        await page.goto(path);
+        const stepLink = page.locator(".head + section a.act");
+        await expect(stepLink).toHaveCount(1);
+        const links = page.locator("main a.act");
+        expect(await links.count()).toBeGreaterThan(1);
+        for (const a of await links.all()) {
+            await expect(a).toHaveAttribute("href", /^https:\/\/github\.com\//);
+            const text = (await a.innerText()).split("\n").pop()!.trim();
+            expect(text).toMatch(neutral[lang]);
+            await expect(a.locator("xpath=ancestor::*[contains(@class,'card') or self::section][1]").locator(".mover")).toBeVisible();
+        }
+        expect(await page.getByRole("main").innerText()).not.toMatch(/\b(model|AI|Workers AI|llama)\b/i);
+    }
 });

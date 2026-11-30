@@ -189,7 +189,11 @@ export function makeWorld(): Record<string, Repo> {
     add(
         "store",
         {},
-        [issue(1, "Add cart"), issue(3, "Add shipping"), issue(5, "Add ratings")],
+        [
+            issue(1, "Add cart"),
+            issue(3, "Add shipping"),
+            issue(5, "Add ratings"),
+        ],
         [
             pr(13, "Shipping", { draft: false, closes: [3], checks: ci("PENDING") }),
             pr(15, "Oceny", {
@@ -207,6 +211,65 @@ export function makeWorld(): Record<string, Repo> {
                 ],
             }),
         ],
+    );
+
+    add(
+        "extra",
+        {},
+        [issue(7, "Add coupons", { state: "CLOSED", reason: "COMPLETED" }), issue(9, "Add search")],
+        [
+            pr(28, "Search", { draft: false, closes: [9], reviewers: ["ola"], checks: ci("SUCCESS") }),
+            pr(25, "Two reviewers", { draft: false, reviewers: ["ola", "ben"], checks: ci("SUCCESS") }),
+            pr(26, "Superseded failure", { draft: false }),
+            pr(27, "Coupons", { draft: false, closes: [7] }),
+        ],
+        [
+            [301, "ci", "completed", "failure", { head_sha: sha(26), pull_requests: [{ number: 26 }], created_at: "2026-02-01T09:00:00Z" }],
+            [302, "ci", "completed", "success", { head_sha: sha(26), pull_requests: [{ number: 26 }], created_at: "2026-02-01T09:05:00Z" }],
+        ] as any,
+    );
+
+    add(
+        "flow",
+        { topics: ["lifecycle"] },
+        [
+            issue(1, "Add map", { comments: [ready], assignees: ["ola"] }),
+            issue(2, "Add feed", {
+                labels: ["needs-human"],
+                comments: [bot("<!-- lifecycle-status v1 -->\nWaiting for a decision.", 2)],
+                assignees: ["ola"],
+            }),
+            issue(3, "Add menu"),
+            issue(6, "Add shop", approved),
+        ],
+        [reviewed(18, 6, { draft: false, reviewers: ["ben"], checks: ci("SUCCESS") })],
+        staged.filter((r: any) => r[4].head_sha === sha(18)) as any,
+    );
+
+    add(
+        "step",
+        { topics: ["lifecycle"] },
+        [
+            issue(1, "Add map", { comments: [ready], assignees: ["kai"] }),
+            issue(5, "Add feed", { comments: [ready], assignees: ["mia"] }),
+        ],
+        [pr(7, "Menu", { draft: false, reviewers: ["ben"], checks: ci("SUCCESS") })],
+    );
+
+    add(
+        "agents",
+        { topics: ["lifecycle"] },
+        [issue(2, "Add search", { labels: ["spec-review"] })],
+        [],
+        [[20, "spec-review", "in_progress", null, { head_branch: "agent/2-search" }]] as any,
+    );
+
+    add(
+        "unclear",
+        {
+            config: "stages:\n  - name: Idea\n    name_en: Idea\n    label: idea\n    mover: person\n",
+        },
+        [issue(1, "Bez etykiety")],
     );
 
     add(

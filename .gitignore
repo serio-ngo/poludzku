@@ -1,4 +1,5 @@
 node_modules/
+/.gitgap/
 dist/
 .astro/
 .wrangler/

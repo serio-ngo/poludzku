@@ -8,11 +8,11 @@ interface Props {
     level: number;
 }
 const { lang, level } = Astro.props;
-const previews = import.meta.glob("/game/src/game/levels/preview-*.png", {
+const previews = import.meta.glob("/.gitgap/src/game/levels/preview-*.png", {
     eager: true,
     import: "default",
 }) as Record<string, ImageMetadata>;
-const preview = previews[`/game/src/game/levels/preview-${level}.png`];
+const preview = previews[`/.gitgap/src/game/levels/preview-${level}.png`];
 const path = (l: "pl" | "en") => `${langPrefix(l)}/game/${level}`;
 const title = `Find the Gap #${level}`;
 const description =

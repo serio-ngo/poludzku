@@ -26,6 +26,9 @@ jobs:
 
       - run: npm ci
       - run: npm run check
-      - run: npm run check-sources -w find-the-gap
+      - run: npx playwright install --with-deps chromium
+        working-directory: .gitgap
+      - run: npm --prefix .gitgap run e2e -- --config ../playwright.game.config.ts
+      - run: npm --prefix .gitgap run check-sources
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

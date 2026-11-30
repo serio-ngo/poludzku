@@ -5,7 +5,7 @@ lang: en
 slug: terms
 ---
 
-In force from 29 November 2026.
+In force from 30 November 2026.
 
 ## Publisher and contact
 
@@ -24,13 +24,13 @@ A public repository opens without sign-in, but only when its owner has installed
 
 ## Recommended move
 
-To show one next move, the server sends the task title, labels, stage, pull request numbers and states, check results, participant and requested reviewer logins and up to 5 latest comments with their author and time, each cut to 500 characters, to the Clef-flash decision model in Cloudflare Workers AI. Cloudflare does not retain this data after the model answers. The server builds every link from GitHub data. The cache keeps only the model's choice for 24 hours: the action, the chosen item and a login, never the task content.
+To show one next move, the server sends the task title, labels, stage, pull request numbers and states, check results, participant and requested reviewer logins and up to 5 latest comments with their author and time, each cut to 500 characters, to an artificial intelligence (AI) model at Cloudflare. Cloudflare does not retain this data after the answer. The server builds every link from GitHub data. For 24 hours we keep only the result: the action, the chosen item and a login, never the task content.
 
 ## Signing in through GitHub
 
 You sign in through GitHub. Your browser stores one session cookie. It is HTTP-only and holds only a random identifier.
 
-The server keeps your GitHub token in a Cloudflare Durable Object for at most 8 hours. Signing out deletes it immediately. We do not store a refresh token. When a session expires, you sign in again.
+The server keeps your GitHub token at Cloudflare for at most 8 hours. Signing out deletes it immediately. We do not store a refresh token. When a session expires, you sign in again.
 
 ## Cache and avatars
 
@@ -44,14 +44,16 @@ We do not track. There is no analytics and there are no ads. The session cookie 
 
 ## Personal data
 
-The data controller for session data is Fundacja Serio. The legal basis is Article 6(1)(b) GDPR (running the session you ask for) and 6(1)(f) (security of the service).
+The data controller is Fundacja Serio. We process session data under Article 6(1)(b) GDPR (running the session you ask for) and 6(1)(f) (security of the service). We process the task data sent to the AI model under Article 6(1)(f) GDPR. Our legitimate interest is showing the next move in the task you open.
 
-You have the right to access your data and to have it deleted. You may also complain to the President of the Personal Data Protection Office (PUODO). Write to kontakt@serio.org.pl.
+You have the right to access your data, to have it corrected or deleted, to restrict its processing and to the portability of session data. You also have the right to object to processing based on legitimate interest. You may withdraw consent to research in the game at any time; this does not affect the lawfulness of earlier processing. You may complain to the President of the Personal Data Protection Office (PUODO). Write to kontakt@serio.org.pl.
 
-Processors:
+Recipients of the data:
 
-- Cloudflare: hosting of the service and the Workers AI decision model.
-- GitHub: sign-in and data source, under GitHub's own terms.
+- Cloudflare processes data on our behalf: hosting of the service and the AI model that picks the next move.
+- GitHub is a separate controller: sign-in and data source, under GitHub's own terms.
+
+Cloudflare may also process data outside the European Economic Area, including in the USA. The transfer relies on the European Commission's decision on the EU-US Data Privacy Framework, and additionally on the standard contractual clauses in the agreement with Cloudflare. You can get a copy of the clauses on request to kontakt@serio.org.pl.
 
 ## Find the Gap game
 
@@ -67,4 +69,4 @@ The code is licensed under MIT. The texts are licensed under CC BY 4.0.
 
 ## Changes to the terms
 
-We announce changes on this page with a new date. This version is in force from 29 November 2026.
+We announce changes on this page with a new date. This version is in force from 30 November 2026.

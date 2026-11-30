@@ -9,7 +9,6 @@
   "scripts": {
     "dev": "npm run gitgap:sync && node scripts/dev-vars.mjs && astro dev --port 4321",
     "build": "npm run gitgap:sync && node scripts/build.mjs",
-    "create-app": "node scripts/create-app.mjs",
     "preview": "node scripts/dev-vars.mjs && astro preview --port 4321",
     "typecheck": "npm run gitgap:ci && npm run check:types",
     "test": "npm run gitgap:ci && npm run test:all",

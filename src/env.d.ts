@@ -4,3 +4,9 @@ declare namespace App {
         sessionState: "none" | "valid" | "expired";
     }
 }
+declare namespace Cloudflare {
+    interface Env {
+        GITHUB_APP_ID: string;
+        GITHUB_CLIENT_ID: string;
+    }
+}

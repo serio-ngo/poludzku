@@ -5,7 +5,7 @@ lang: pl
 slug: terms
 ---
 
-Obowiązuje od 29 listopada 2026 r.
+Obowiązuje od 30 listopada 2026 r.
 
 ## Wydawca i kontakt
 
@@ -24,13 +24,13 @@ Publiczne repozytorium otwiera się bez logowania, ale tylko wtedy, gdy jego wł
 
 ## Rekomendowany ruch
 
-Żeby wskazać jeden następny ruch, serwer wysyła do modelu decyzyjnego Clef-flash w Workers AI (Cloudflare) tytuł zadania, etykiety, etap, numery i stany PR, wyniki kontroli (checks), loginy uczestników i osób proszonych o przegląd oraz do 5 ostatnich komentarzy z autorem i czasem, każdy skrócony do 500 znaków. Cloudflare nie przechowuje tych danych po odpowiedzi modelu. Linki buduje serwer z danych GitHuba. W pamięci podręcznej zostaje na 24 godziny tylko wybór modelu: działanie, wskazany element i login osoby, bez treści zadania.
+Żeby wskazać jeden następny ruch, serwer wysyła do modelu sztucznej inteligencji (AI) u Cloudflare tytuł zadania, etykiety, etap, numery i stany PR, wyniki kontroli (checks), loginy uczestników i osób proszonych o przegląd oraz do 5 ostatnich komentarzy z autorem i czasem, każdy skrócony do 500 znaków. Cloudflare nie przechowuje tych danych po odpowiedzi. Linki buduje serwer z danych GitHuba. Przez 24 godziny zapamiętujemy tylko wynik: działanie, wskazany element i login osoby, bez treści zadania.
 
 ## Logowanie przez GitHub
 
 Logujesz się przez GitHub. Przeglądarka zapamiętuje jedno ciasteczko sesji. Ma ono atrybut HTTP-only i zawiera tylko losowy identyfikator.
 
-Serwer trzyma Twój token GitHub w Durable Object w Cloudflare, najwyżej przez 8 godzin. Wylogowanie usuwa go od razu. Nie zapisujemy tokenu odświeżania. Po wygaśnięciu sesji zalogujesz się ponownie.
+Serwer trzyma Twój token GitHub u Cloudflare najwyżej przez 8 godzin. Wylogowanie usuwa go od razu. Nie zapisujemy tokenu odświeżania. Po wygaśnięciu sesji zalogujesz się ponownie.
 
 ## Pamięć podręczna i awatary
 
@@ -44,14 +44,16 @@ Nie śledzimy. Nie ma analityki ani reklam. Ciasteczko sesji trzyma Cię zalogow
 
 ## Dane osobowe
 
-Administratorem danych sesji jest Fundacja Serio. Podstawą jest art. 6 ust. 1 lit. b RODO (prowadzenie sesji, o którą prosisz) oraz lit. f (bezpieczeństwo serwisu).
+Administratorem danych jest Fundacja Serio. Dane sesji przetwarzamy na podstawie art. 6 ust. 1 lit. b RODO (prowadzenie sesji, o którą prosisz) oraz lit. f (bezpieczeństwo serwisu). Dane zadania wysyłane do modelu AI przetwarzamy na podstawie art. 6 ust. 1 lit. f RODO. Naszym prawnie uzasadnionym interesem jest pokazanie następnego ruchu w zadaniu, które otwierasz.
 
-Masz prawo dostępu do danych i ich usunięcia. Możesz też złożyć skargę do Prezesa Urzędu Ochrony Danych Osobowych (PUODO). Napisz na kontakt@serio.org.pl.
+Masz prawo dostępu do danych, ich sprostowania, usunięcia, ograniczenia przetwarzania i przenoszenia danych sesji. Masz też prawo sprzeciwu wobec przetwarzania na podstawie prawnie uzasadnionego interesu. Zgodę na badania w grze możesz wycofać w dowolnym momencie; nie wpływa to na zgodność z prawem wcześniejszego przetwarzania. Możesz złożyć skargę do Prezesa Urzędu Ochrony Danych Osobowych (PUODO). Napisz na kontakt@serio.org.pl.
 
-Podmioty przetwarzające:
+Odbiorcy danych:
 
-- Cloudflare: hosting serwisu i model decyzyjny Workers AI.
-- GitHub: logowanie i źródło danych, na własnych zasadach GitHuba.
+- Cloudflare przetwarza dane w naszym imieniu: hosting serwisu i model AI, który wskazuje następny ruch.
+- GitHub jest osobnym administratorem: logowanie i źródło danych, na własnych zasadach GitHuba.
+
+Cloudflare może przetwarzać dane także poza Europejskim Obszarem Gospodarczym, w tym w USA. Podstawą przekazania jest decyzja Komisji Europejskiej w sprawie unijno-amerykańskich ram ochrony danych (EU-US Data Privacy Framework), a dodatkowo standardowe klauzule umowne w umowie z Cloudflare. Kopię klauzul otrzymasz na prośbę wysłaną na kontakt@serio.org.pl.
 
 ## Gra Find the Gap
 
@@ -67,4 +69,4 @@ Kod jest na licencji MIT. Teksty są na licencji CC BY 4.0.
 
 ## Zmiany regulaminu
 
-Zmiany ogłaszamy na tej stronie z nową datą. Obecna wersja obowiązuje od 29 listopada 2026 r.
+Zmiany ogłaszamy na tej stronie z nową datą. Obecna wersja obowiązuje od 30 listopada 2026 r.

@@ -390,7 +390,7 @@ export function createGithub(o: {
             ? "synthetic-jwt"
             : (
                   await githubAppJwt({
-                      id: SITE.app.id,
+                      id: env.GITHUB_APP_ID,
                       privateKey: env.GITHUB_APP_PRIVATE_KEY,
                   })
               ).token;
@@ -416,7 +416,7 @@ export function createGithub(o: {
             token = viewerToken;
             raw = await req(base, token);
             inst =
-                (SITE.app.id && !o.localGh) || synthetic
+                !o.localGh || synthetic
                     ? await req(`${base}/installation`, await jwt())
                     : { id: 0 };
         } else {
@@ -644,7 +644,7 @@ export function createGithub(o: {
                     method: "POST",
                     headers: { accept: "application/json", "content-type": "application/json" },
                     body: JSON.stringify({
-                        client_id: SITE.app.clientId,
+                        client_id: env.GITHUB_CLIENT_ID,
                         client_secret: env.GITHUB_CLIENT_SECRET,
                         code,
                         redirect_uri: redirectUri,

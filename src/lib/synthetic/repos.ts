@@ -173,7 +173,7 @@ export function makeWorld(): Record<string, Repo> {
         ],
         [
             draft(16, 6, { reviewers: ["ola"] }),
-            reviewed(17, 7, { author: "serio-agent", bot: true }),
+            reviewed(17, 7, { author: "helper-bot", bot: true }),
             reviewed(18, 8, { draft: false, reviewers: ["ola"], checks: ci("SUCCESS") }),
             reviewed(19, 9, { draft: false, checks: ci("SUCCESS") }),
             reviewed(20, 10, { draft: false, checks: ci("FAILURE") }),

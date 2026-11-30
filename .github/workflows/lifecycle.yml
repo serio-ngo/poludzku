@@ -18,3 +18,4 @@ jobs:
     with:
       gates: npm run gitgap:ci && node scripts/build.mjs
       unit: node --test --experimental-strip-types --test-reporter=junit --test-reporter-destination=junit/unit.xml src/app.test.mjs && npm --prefix .gitgap test
+      e2e: GITGAP_USE_CHECKOUT=1 npx playwright test --reporter=junit

@@ -1,0 +1,41 @@
+---
+import Glyph from "./Glyph.astro";
+import type { Lang } from "./view.ts";
+
+interface Props {
+    href: string;
+    label: string;
+    lang: Lang;
+    unknown?: boolean;
+}
+const { href, label, lang, unknown = false } = Astro.props;
+---
+
+<a class="act" {href}>
+    {unknown ? <Glyph name="circle-help" lang={lang} size={20} label="" /> : <Glyph name="external-link" lang={lang} size={20} />}
+    <span>{label}</span>
+</a>
+
+<style>
+    .act {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 44px;
+        border-bottom: 0;
+        font: 600 1.25rem / 1.2 var(--font-display);
+        color: var(--text-strong);
+        overflow-wrap: break-word;
+    }
+    .act span {
+        min-width: 0;
+    }
+    @container (max-width: 220px) {
+        .act {
+            font-size: 1rem;
+        }
+    }
+    .act:hover {
+        text-decoration: underline;
+    }
+</style>

@@ -50,7 +50,7 @@ const PR_FIELDS = (
  reviewRequests(first:10){nodes{requestedReviewer{... on User{login}}}}
  reviews(last:${s.rev}){pageInfo{hasPreviousPage} nodes{state body submittedAt commit{oid} author{login}}}
  statusCheckRollup{contexts(first:${s.ctx}){pageInfo{hasNextPage} nodes{__typename ... on CheckRun{name conclusion status detailsUrl} ... on StatusContext{context state targetUrl}}}}
- closingIssuesReferences(first:10){pageInfo{hasNextPage} nodes{number repository{nameWithOwner}}}`;
+ closingIssuesReferences(first:10){pageInfo{hasNextPage} nodes{number state repository{nameWithOwner}}}`;
 const ISSUE_FIELDS = (s: Size) => `${COMMON(s)} stateReason
  closedByPullRequestsReferences(first:${s.prs},includeClosedPrs:true){pageInfo{hasNextPage} nodes{${PR_FIELDS(s)}}}`;
 const REPO = "repository(owner:$owner,name:$name)";
@@ -58,7 +58,7 @@ const ARGS = "$owner:String!,$name:String!";
 const TASK = `query Task(${ARGS},$number:Int!){${REPO}{issueOrPullRequest(number:$number){__typename ... on Issue{${ISSUE_FIELDS(BIG)}} ... on PullRequest{${PR_FIELDS(BIG)}}}}}`;
 const ISSUES = `query Issues(${ARGS},$after:String){${REPO}{issues(first:${SITE.listPageSize},states:OPEN,after:$after,orderBy:{field:UPDATED_AT,direction:DESC}){pageInfo{hasNextPage endCursor} nodes{${ISSUE_FIELDS(SMALL)}}}}}`;
 const PRS = `query Prs(${ARGS},$after:String){${REPO}{pullRequests(first:${SITE.listPageSize},states:OPEN,after:$after,orderBy:{field:UPDATED_AT,direction:DESC}){pageInfo{hasNextPage endCursor} nodes{${PR_FIELDS(SMALL)}}}}}`;
-const BRANCH = `query Branch(${ARGS},$branch:String!){${REPO}{pullRequests(headRefName:$branch,states:OPEN,first:2){nodes{number repository{nameWithOwner} closingIssuesReferences(first:5){pageInfo{hasNextPage} nodes{number repository{nameWithOwner}}}}}}}`;
+const BRANCH = `query Branch(${ARGS},$branch:String!){${REPO}{pullRequests(headRefName:$branch,states:OPEN,first:2){nodes{number repository{nameWithOwner} closingIssuesReferences(first:5){pageInfo{hasNextPage} nodes{number state repository{nameWithOwner}}}}}}}`;
 
 const MOVERS = ["person", "agent", "automation", "nobody"];
 function parseConfig(text: string) {
@@ -132,8 +132,10 @@ const closing = (p: any, full: string): number[] =>
         .filter((i: any) => same(i.repository.nameWithOwner, full))
         .map((i: any) => i.number);
 const canonicalOf = (p: any, full: string) => {
-    const c = closing(p, full);
-    return c.length === 1 && !p.closingIssuesReferences.pageInfo.hasNextPage ? c[0] : undefined;
+    const c = p.closingIssuesReferences.nodes.filter((i: any) => same(i.repository.nameWithOwner, full));
+    return c.length === 1 && c[0].state === "OPEN" && !p.closingIssuesReferences.pageInfo.hasNextPage
+        ? c[0].number
+        : undefined;
 };
 
 type Ctx = {
@@ -247,7 +249,7 @@ async function evidenceOf(n: any, c: Ctx) {
     const marked = (re: RegExp) =>
         comments.flatMap((x) => {
             const m = re.exec(x.body);
-            return m ? [{ m, at: x.createdAt, verified: isBot(x.author) }] : [];
+            return m ? [{ m, at: x.createdAt, verified: isBot(x.author), url: ghUrl(x.url) }] : [];
         });
     const labels = labelsOf(n);
     const specOk = labels.find((l: any) => l.name === "spec-ok");
@@ -300,11 +302,16 @@ async function evidenceOf(n: any, c: Ctx) {
         updatedAt: n.updatedAt,
         topics: c.topics,
         config: c.config,
+        statusUrl: ghUrl(
+            n.comments.nodes.findLast(
+                (x: any) => isBot(x.author) && x.body.includes("<!-- lifecycle-status v1 -->"),
+            )?.url,
+        ),
         spec: {
             hash,
             markers: marked(
                 /<!-- spec-review v1 sha=([0-9a-f]+) verdict=(ready|questions)\b[^>]*-->/,
-            ).map((x) => ({ verdict: x.m[2], sha: x.m[1], at: x.at, verified: x.verified })),
+            ).map((x) => ({ verdict: x.m[2], sha: x.m[1], at: x.at, verified: x.verified, url: x.url })),
             specOk: specOk
                 ? { present: true, at: specOk.at, verified: !!specOk.at }
                 : { present: false, verified: true },

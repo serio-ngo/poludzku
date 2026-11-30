@@ -2,6 +2,10 @@ export const PRESETS = { lifecycle: { total: 7 }, generic: { total: 5 } };
 
 const good = (c) => c === 'success' || c === 'neutral' || c === 'skipped';
 const waiting = (c) => c == null || c === 'pending';
+export const hasRecord = (ev) =>
+  ev.spec.markers.length > 0 || ev.writeTests.length > 0 || !!ev.statusUrl ||
+  [...ev.labels, ...ev.prs.flatMap((p) => p.labels)].some((l) => l.name === 'spec-ok' || l.name === 'needs-human') ||
+  ev.prs.some((p) => p.lock || p.testSubmission || p.reviews.some((r) => /^tests-ok\b/i.test(r.body.trim())));
 const latest = (list) => list.reduce((a, b) => (!a || b.at > a.at ? b : a), null);
 
 export async function specHash(title, body) {
@@ -16,7 +20,7 @@ export function derive(ev) {
   const isPr = ev.kind === 'pr';
   const cfg = ev.config ?? { status: 'unavailable' };
   const entries = cfg.status === 'valid' && cfg.stages?.length ? cfg.stages : null;
-  const preset = entries ? 'custom' : cfg.status === 'absent' ? (ev.topics.includes('lifecycle') ? 'lifecycle' : 'generic') : 'unknown';
+  const preset = entries ? 'custom' : cfg.status === 'absent' ? (ev.topics.includes('lifecycle') && (!isPr || hasRecord(ev) || ev.prs.find((p) => p.number === ev.number)?.closingIssues.length > 0) ? 'lifecycle' : 'generic') : 'unknown';
   const total = entries ? entries.length : (PRESETS[preset]?.total ?? 0);
   note('preset', preset);
 
@@ -45,7 +49,8 @@ export function derive(ev) {
   const labels = [...ev.labels, ...(pr?.labels ?? [])].map((l) => l.name);
   const deliver = pr?.deliverRun?.verified && pr.deliverRun.running && pr.deliverRun.headSha === pr.headSha;
 
-  const bad = runs.some((r) => r.status === 'completed' && r.conclusion && !good(r.conclusion)) || items.some((i) => !good(i.conclusion) && !waiting(i.conclusion));
+  const lastRuns = runs.filter((r) => !runs.some((o) => o.name === r.name && o.id > r.id));
+  const bad = lastRuns.some((r) => r.status === 'completed' && r.conclusion && !good(r.conclusion)) || items.some((i) => !good(i.conclusion) && !waiting(i.conclusion));
   const wait = live.length > 0 || deliver || items.some((i) => waiting(i.conclusion));
   const gap = pr === undefined || ev.partial || (pr && pr.checks.status !== 'complete');
   const health = labels.includes('needs-human') ? 'parked' : bad ? 'failed' : wait ? 'pending' : gap ? 'unknown' : items.length || runs.length ? 'passing' : 'no-checks';
@@ -55,7 +60,10 @@ export function derive(ev) {
   const person = (login) => named('person', login);
   const assignee = (list) => (list.length ? person(list[0]) : { kind: 'someone' });
   const doer = pr?.authorIsBot ? { kind: 'agent' } : person(pr?.author);
-  const reviewer = () => (pr.requestedReviewers.length ? person(pr.requestedReviewers[0]) : { kind: 'someone' });
+  const reviewer = () => (pr.requestedReviewers.length ? person(pr.requestedReviewers.includes(ev.viewer) ? ev.viewer : pr.requestedReviewers[0]) : { kind: 'someone' });
+  const approver = () => (pr.requestedReviewers.length ? reviewer() : assignee(pr.assignees));
+  const cur = (pr?.reviews ?? []).filter((r) => r.state !== 'DISMISSED' && r.commitId === pr.headSha);
+  const changes = cur.some((r) => r.state === 'CHANGES_REQUESTED' && !cur.some((o) => o.author === r.author && o.state === 'APPROVED' && o.at > r.at));
   const agent = live.some((r) => r.actorIsBot) ? { kind: 'agent' } : null;
   const stage = (index, mover, why) => ({ index, mover, why });
   const unknown = (why) => stage(null, { kind: 'unknown' }, why);
@@ -79,7 +87,7 @@ export function derive(ev) {
     if (!sub) return ev.writeTests.some((w) => w.spec === ev.spec.hash) ? unknown('write-tests marker without submission') : stage(4, contributor(), 'spec approved');
     if (!sub.verified) return unknown('test submission unverified');
     const rev = latest(pr.reviews.filter((r) => /^tests-ok\b/i.test(r.body.trim()) && (r.state === 'COMMENTED' || r.state === 'APPROVED') && r.at >= sub.at));
-    if (!rev) return pr.reviewsComplete ? stage(5, reviewer(), 'tests submitted') : unknown('reviews incomplete');
+    if (!rev) return pr.reviewsComplete ? stage(5, approver(), 'tests submitted') : unknown('reviews incomplete');
     const lk = pr.lock;
     const locked = lk?.verified && lk.headSha === pr.headSha && lk.at >= rev.at && (!lk.reviewCommit || lk.reviewCommit === rev.commitId);
     const dispatched = pr.draft && deliver && pr.deliverRun.reviewAt === rev.at && rev.commitId === pr.headSha;
@@ -87,7 +95,7 @@ export function derive(ev) {
     if (!locked) return unknown('tests-ok lock unverified');
     note('lock', `verified for ${pr.headSha}`);
     if (pr.draft) return stage(6, deliver ? { kind: 'agent' } : wait ? { kind: 'automation' } : pr.assignees.length ? person(pr.assignees[0]) : doer, 'tests approved, draft');
-    return stage(7, bad ? doer : wait ? { kind: 'automation' } : reviewer(), 'tests approved, ready');
+    return stage(7, bad || changes ? doer : wait ? { kind: 'automation' } : approver(), 'tests approved, ready');
   };
 
   const generic = () => {
@@ -95,8 +103,7 @@ export function derive(ev) {
     if (pr === null) return stage(1, ev.assignees.length ? person(ev.assignees[0]) : { kind: 'nobody' }, 'no pull request');
     if (pr.draft) return stage(2, agent ?? doer, 'draft');
     if (!pr.reviewsComplete) return unknown('reviews incomplete');
-    const cur = pr.reviews.filter((r) => r.state !== 'DISMISSED' && r.commitId === pr.headSha);
-    if (cur.some((r) => r.state === 'CHANGES_REQUESTED' && !cur.some((o) => o.author === r.author && o.state === 'APPROVED' && o.at > r.at))) return stage(5, agent ?? doer, 'changes requested');
+    if (changes) return stage(5, agent ?? doer, 'changes requested');
     if (cur.length) return stage(4, bad ? doer : reviewer(), 'review');
     if (bad || wait) return stage(3, bad ? doer : { kind: 'automation' }, 'checks');
     return gap ? unknown('checks incomplete') : stage(4, reviewer(), 'checks complete');
@@ -114,7 +121,7 @@ export function derive(ev) {
   note('stage', s.why);
   const mover = health === 'parked' ? assignee(ev.assignees) : s.mover;
   return {
-    preset, outcome,
+    preset, outcome, changes,
     stage: s.index ? { index: s.index, total, name: entries?.[s.index - 1].name } : null,
     health, mover,
     next: s.index && s.index < total ? { index: s.index + 1, name: entries?.[s.index].name } : null,

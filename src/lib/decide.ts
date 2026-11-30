@@ -1,4 +1,4 @@
-import { derive, present } from "./stages.mjs";
+import { derive, hasRecord, present } from "./stages.mjs";
 
 type Cache = { match(key: string): Promise<Response | undefined>; put(key: string, res: Response): Promise<void> };
 type Opts = { model: string; threshold: number; deadlineMs: number; maxTasks: number };
@@ -6,12 +6,14 @@ type Ai = { run(model: string, input: unknown): Promise<unknown> };
 type Choice = { choice: string; p: number };
 type Decision = { action: Choice; evidence: Choice; who: Choice };
 export type Rec = {
-    action: keyof typeof ACTIONS;
+    action: keyof typeof ACTIONS | "unblock" | "answer_spec" | "approve_spec" | "approve_tests" | "address_review";
+    lifecycle?: true;
     href: string;
     mover: { kind: string; login?: string };
     number?: number;
     check?: string;
     login?: string;
+    step?: Rec;
 };
 
 const gh = (u: unknown) => (typeof u === "string" && /^https:\/\/github\.com\//.test(u) ? u : undefined);
@@ -30,9 +32,9 @@ const bad = (c: string) => !["success", "neutral", "skipped", "pending"].include
 const humans = (ev: any): any[] => (ev.comments ?? []).slice(-5);
 const activePr = (ev: any) => (ev.kind === "pr" ? ev.prs[0] : ev.prs.find((p: any) => p.state === "open"));
 const failing = (pr: any) => pr?.checks.items.find((i: any) => bad(i.conclusion));
-const lastReply = (ev: any) => {
+const lastReply = (ev: any, login?: string) => {
     const c = humans(ev).at(-1);
-    return c && c.author !== ev.viewer ? c : undefined;
+    return c && login && c.author !== login ? c : undefined;
 };
 const participants = (ev: any): string[] => [
     ...new Set<string>([
@@ -92,7 +94,13 @@ function parse(raw: any, questions: Record<string, { criteria: Record<string, st
 }
 
 function build(ev: any, action: Rec["action"], f: { pr?: any; check?: any; comment?: any; url?: string; mover: any }): Rec {
+    const spec = ev.spec.markers.filter((m: any) => m.sha === ev.spec.hash).at(-1) ?? ev.spec.markers.at(-1);
     const href = {
+        approve_spec: spec?.url,
+        answer_spec: spec?.url,
+        unblock: ev.statusUrl,
+        approve_tests: f.pr && `${f.pr.url}/files`,
+        address_review: f.pr?.url,
         review: f.pr?.url,
         merge: f.pr?.url,
         fix_checks: f.check?.url ?? (f.pr && `${f.pr.url}/checks`),
@@ -104,7 +112,7 @@ function build(ev: any, action: Rec["action"], f: { pr?: any; check?: any; comme
         action,
         href: gh(href) ?? gh(ev.url) ?? "",
         mover: f.mover,
-        number: action === "review" || action === "merge" ? f.pr.number : ev.number,
+        number: ["review", "merge", "approve_tests", "address_review"].includes(action) ? f.pr.number : ev.number,
         ...(action === "fix_checks" ? { check: f.check?.name } : {}),
         ...(action === "reply" ? { login: f.comment.author } : {}),
     };
@@ -113,24 +121,50 @@ function build(ev: any, action: Rec["action"], f: { pr?: any; check?: any; comme
 const plan = (view: any, ev: any): [Rec["action"], any] => {
     const pr = activePr(ev);
     const check = failing(pr);
-    const comment = lastReply(ev);
-    const action =
-        view.mover.kind === "unknown"
-            ? "unknown"
-            : view.mover.kind !== "viewer"
-              ? "wait"
+    const login = view.mover.login;
+    const comment = lastReply(ev, login);
+    const stage = view.stage?.index;
+    const person = view.mover.kind === "person" || view.mover.kind === "viewer";
+    const lifecycle = view.preset === "lifecycle" && hasRecord(ev);
+    const act = (a: Rec["action"]): Rec["action"] => (person ? a : view.mover.kind === "someone" ? "unknown" : "wait");
+    const action = lifecycle
+        ? view.health === "parked"
+            ? "unblock"
+            : view.mover.kind === "unknown"
+              ? "unknown"
+              : stage === 2
+                ? person
+                    ? "answer_spec"
+                    : "wait"
+                : stage === 3
+                  ? act("approve_spec")
+                  : stage === 5
+                    ? act("approve_tests")
+                    : stage === 7
+                      ? act(view.changes ? "address_review" : view.health === "failed" ? "fix_checks" : view.health === "passing" ? "merge" : "unknown")
+                      : "wait"
+        : view.mover.kind === "unknown"
+          ? "unknown"
+          : !person
+            ? "wait"
+            : view.changes && pr
+              ? "address_review"
               : check
                 ? "fix_checks"
-                : pr?.requestedReviewers.includes(ev.viewer)
+                : pr?.requestedReviewers.includes(login)
                   ? "review"
                   : pr && !pr.draft && view.health === "passing"
                     ? "merge"
                     : comment
                       ? "reply"
                       : "unknown";
-    return [action, { pr, check, comment, url: comment?.url, mover: view.mover }];
+    return [action, { pr, check, comment, url: comment?.url, mover: view.mover, lifecycle }];
 };
-const rulesOf = (ev: any) => build(ev, ...plan(present(derive(ev)), ev));
+const rulesFor = (ev: any): Rec => {
+    const [action, f] = plan(present(derive(ev)), ev);
+    return { ...build(ev, action, f), ...(f.lifecycle ? { lifecycle: true as const } : {}) };
+};
+const rulesOf = (ev: any): Rec => ({ ...rulesFor(ev), step: rulesFor({ ...ev, viewer: null }) });
 
 function use(ev: any, d: Decision, rules: Rec, threshold: number): Rec {
     const view = present(derive(ev));
@@ -148,19 +182,24 @@ function use(ev: any, d: Decision, rules: Rec, threshold: number): Rec {
                 : undefined;
     const pr = (kind === "pr" ? picked : undefined) ?? activePr(ev);
     const check = (kind === "check" ? picked : undefined) ?? failing(pr);
-    const comment = (kind === "comment" ? picked : undefined) ?? lastReply(ev);
+    const who = d.who.choice;
+    const mover = who === "agent" || who === "nobody" ? { kind: who } : { kind: who === ev.viewer ? "viewer" : "person", login: who };
+    const comment = (kind === "comment" ? picked : undefined) ?? lastReply(ev, (mover as any).login);
     const ok = {
         review: pr?.state === "open",
-        merge: pr?.state === "open" && !pr.draft && !failing(pr) && view.health === "passing",
+        unblock: false,
+        answer_spec: false,
+        approve_spec: false,
+        approve_tests: false,
+        address_review: false,
+        merge: !view.changes && pr?.state === "open" && !pr.draft && !failing(pr) && view.health === "passing",
         fix_checks: !!check && bad(check.conclusion),
-        reply: !!comment && comment.author !== ev.viewer,
+        reply: !!comment && comment.author !== (mover as any).login,
         wait: true,
         unknown: true,
     }[action];
     if (!ok) return rules;
-    const who = d.who.choice;
-    const mover = who === "agent" || who === "nobody" ? { kind: who } : { kind: who === ev.viewer ? "viewer" : "person", login: who };
-    return build(ev, action, { pr, check, comment, url: picked?.url, mover });
+    return { ...build(ev, action, { pr, check, comment, url: picked?.url, mover }), step: rules.step };
 }
 
 export async function recommend(ai: Ai | undefined, evs: any[], opts: Opts, cache?: Cache): Promise<Rec[]> {
@@ -185,7 +224,7 @@ export async function recommend(ai: Ai | undefined, evs: any[], opts: Opts, cach
     };
     const out = await Promise.all(
         evs.map(async (ev, i) => {
-            if (!newest.has(i)) return rules[i]!;
+            if (!newest.has(i) || rules[i]!.lifecycle) return rules[i]!;
             const d = await Promise.race([ask(ev), late]).catch(() => null);
             return d ? use(ev, d, rules[i]!, opts.threshold) : rules[i]!;
         }),

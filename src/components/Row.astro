@@ -1,4 +1,5 @@
 ---
+import Act from "./Act.astro";
 import Glyph from "./Glyph.astro";
 import Mover from "./Mover.astro";
 import { t } from "../locales/index.ts";
@@ -17,24 +18,19 @@ const { view, lang, href, number, title, first = true, link = true } = Astro.pro
 const rec = view.rec;
 const mine = view.mover.kind === "viewer";
 const hot = mine && first;
-const label = rec && rec.action !== "wait" ? t(lang).action[rec.action](rec) : "";
+const label = rec && rec.action !== "wait" ? t(lang)[mine ? "action" : "actionNeutral"][rec.action](rec) : "";
 ---
 
 <div class:list={["card", { hot }]}>
     {
-        mine && label && (
-            <a class="act" href={rec!.href}>
-                {rec!.action === "unknown" ? <Glyph name="circle-help" lang={lang} size={20} label="" /> : <Glyph name="external-link" lang={lang} size={20} />}
-                <span>{label}</span>
-            </a>
-        )
+        label && <Act href={rec!.href} label={label} lang={lang} unknown={rec!.action === "unknown"} />
     }
     {link && <a class="t" href={href}>{title}</a>}
     <div class="meta">
         {link && <span class="n">#{number}</span>}
         <span class="r">
             {view.health === "failed" && <Glyph name="circle-alert" lang={lang} size={20} />}
-            {(!mine || !label) && <Mover view={view} lang={lang} nobody={view.outcome !== "open"} />}
+            <Mover view={view} lang={lang} nobody={view.outcome !== "open"} />
         </span>
     </div>
 </div>
@@ -56,7 +52,6 @@ const label = rec && rec.action !== "wait" ? t(lang).action[rec.action](rec) : "
         border: var(--border-mid) solid var(--ink-1);
         box-shadow: var(--shadow-stamp);
     }
-    .act,
     .t {
         display: flex;
         align-items: center;
@@ -64,20 +59,6 @@ const label = rec && rec.action !== "wait" ? t(lang).action[rec.action](rec) : "
         color: var(--text-strong);
         border-bottom: 0;
     }
-    .act {
-        min-height: 44px;
-        font: 600 1.25rem / 1.2 var(--font-display);
-        overflow-wrap: break-word;
-    }
-    .act span {
-        min-width: 0;
-    }
-    @container (max-width: 220px) {
-        .act {
-            font-size: 1rem;
-        }
-    }
-    .act:hover,
     .t:hover {
         text-decoration: underline;
     }

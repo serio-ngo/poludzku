@@ -32,8 +32,18 @@ export const board = <R extends { updatedAt: string; view: View }>(rows: R[], la
     return columns;
 };
 
-const ORDER = ["fix_checks", "reply", "review", "merge", "unknown"];
+const ORDER = ["unblock", "fix_checks", "address_review", "answer_spec", "reply", "approve_spec", "approve_tests", "review", "merge", "unknown"];
 export const mine = <R extends { updatedAt: string; view: View }>(rows: R[]) =>
     rows
         .filter((r) => r.view.mover.kind === "viewer" && r.view.rec && r.view.rec.action !== "wait")
         .sort((a, b) => ORDER.indexOf(a.view.rec!.action) - ORDER.indexOf(b.view.rec!.action) || a.updatedAt.localeCompare(b.updatedAt));
+
+export const step = <R extends { updatedAt: string; view: View }>(rows: R[]): { kind: "row"; row: R; rec: Rec } | { kind: "unknown" } | { kind: "agents" } | null => {
+    const recs = rows.flatMap((row) => (row.view.rec?.step ? [{ row, rec: row.view.rec.step }] : []));
+    const acts = recs.filter(({ rec }) => rec.action !== "wait" && rec.action !== "unknown");
+    const flow = acts.filter(({ rec }) => rec.lifecycle).sort((a, b) => b.row.updatedAt.localeCompare(a.row.updatedAt))[0];
+    const best = flow ?? acts.sort((a, b) => ORDER.indexOf(a.rec.action) - ORDER.indexOf(b.rec.action) || a.row.updatedAt.localeCompare(b.row.updatedAt))[0];
+    if (best) return { kind: "row", ...best };
+    if (recs.some(({ rec }) => rec.action === "unknown")) return { kind: "unknown" };
+    return rows.length ? { kind: "agents" } : null;
+};

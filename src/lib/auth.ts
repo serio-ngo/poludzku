@@ -18,7 +18,7 @@ export const authorizeUrl = (clientId: string, redirectUri: string, state: strin
 };
 export const isSynthetic = (env: Env, prod = PROD) =>
     !prod &&
-    (env.GITHUB_UPSTREAM === "synthetic" || (!SITE.app.id && env.GITHUB_UPSTREAM !== "gh"));
+    (env.GITHUB_UPSTREAM === "synthetic" || (!env.GITHUB_APP_ID && env.GITHUB_UPSTREAM !== "gh"));
 export const isLocalGh = (env: Env, url: URL, prod = PROD) =>
     !prod &&
     env.GITHUB_UPSTREAM === "gh" &&

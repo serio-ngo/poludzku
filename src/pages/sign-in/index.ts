@@ -10,7 +10,6 @@ import {
     originOf,
     syntheticCode,
 } from "../../lib/auth.ts";
-import { SITE } from "../../config/site.ts";
 import { makeState, safeNext } from "../../lib/session.ts";
 
 export const prerender = false;
@@ -21,9 +20,11 @@ export const GET: APIRoute = ({ url }) => {
         return new Response(null, { status: 302, headers: { location: next } });
     const { state, cookie } = makeState(origin);
     const callback = callbackUrl(origin);
-    const to = isSynthetic(env)
+    const synthetic = isSynthetic(env);
+    if (!synthetic && !env.GITHUB_CLIENT_ID) return new Response(null, { status: 503 });
+    const to = synthetic
         ? `${callback}?${new URLSearchParams({ code: syntheticCode(url.searchParams.get("as")), state })}`
-        : authorizeUrl(SITE.app.clientId, callback, state);
+        : authorizeUrl(env.GITHUB_CLIENT_ID, callback, state);
     const headers = new Headers({ location: to });
     headers.append("set-cookie", cookie);
     headers.append("set-cookie", nextCookie(next, origin));

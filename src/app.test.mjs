@@ -171,6 +171,7 @@ test("local gh mode reads with the developer token and never asks for an App ins
 
 test("production never uses the synthetic upstream", () => {
     assert.equal(isSynthetic({ GITHUB_UPSTREAM: "synthetic" }, true), false);
+    assert.equal(isSynthetic({}, true), false);
     const gh = { GITHUB_UPSTREAM: "gh" };
     assert.deepEqual([isLocalGh(gh, new URL("http://localhost:4321/")), isLocalGh(gh, new URL("https://x.workers.dev/")), isLocalGh(gh, new URL("http://localhost/"), true)], [true, false, false], "the developer's token is used only on loopback outside production");
 });

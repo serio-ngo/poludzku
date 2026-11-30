@@ -24,13 +24,13 @@ A public repository opens without sign-in, but only when its owner has installed
 
 ## Recommended move
 
-To show one next move, the server sends the task title, labels, stage, pull request numbers and states, check results, participant and requested reviewer logins and up to 5 latest comments with their author and time, each cut to 500 characters, to the Clef-flash decision model in Cloudflare Workers AI. Cloudflare does not retain this data after the model answers. The server builds every link from GitHub data. The cache keeps only the model's choice for 24 hours: the action, the chosen item and a login, never the task content.
+To show one next move, the server sends the task title, labels, stage, pull request numbers and states, check results, participant and requested reviewer logins and up to 5 latest comments with their author and time, each cut to 500 characters, to an artificial intelligence (AI) model at Cloudflare. Cloudflare does not retain this data after the answer. The server builds every link from GitHub data. For 24 hours we keep only the result: the action, the chosen item and a login, never the task content.
 
 ## Signing in through GitHub
 
 You sign in through GitHub. Your browser stores one session cookie. It is HTTP-only and holds only a random identifier.
 
-The server keeps your GitHub token in a Cloudflare Durable Object for at most 8 hours. Signing out deletes it immediately. We do not store a refresh token. When a session expires, you sign in again.
+The server keeps your GitHub token at Cloudflare for at most 8 hours. Signing out deletes it immediately. We do not store a refresh token. When a session expires, you sign in again.
 
 ## Cache and avatars
 
@@ -50,7 +50,7 @@ You have the right to access your data and to have it deleted. You may also comp
 
 Processors:
 
-- Cloudflare: hosting of the service and the Workers AI decision model.
+- Cloudflare: hosting of the service and the AI model that picks the next move.
 - GitHub: sign-in and data source, under GitHub's own terms.
 
 ## Find the Gap game

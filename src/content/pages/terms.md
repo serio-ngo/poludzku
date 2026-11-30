@@ -24,13 +24,13 @@ Publiczne repozytorium otwiera się bez logowania, ale tylko wtedy, gdy jego wł
 
 ## Rekomendowany ruch
 
-Żeby wskazać jeden następny ruch, serwer wysyła do modelu sztucznej inteligencji (AI) w Cloudflare tytuł zadania, etykiety, etap, numery i stany PR, wyniki kontroli (checks), loginy uczestników i osób proszonych o przegląd oraz do 5 ostatnich komentarzy z autorem i czasem, każdy skrócony do 500 znaków. Cloudflare nie przechowuje tych danych po odpowiedzi. Linki buduje serwer z danych GitHuba. Przez 24 godziny zapamiętujemy tylko wynik: działanie, wskazany element i login osoby, bez treści zadania.
+Żeby wskazać jeden następny ruch, serwer wysyła do modelu sztucznej inteligencji (AI) u Cloudflare tytuł zadania, etykiety, etap, numery i stany PR, wyniki kontroli (checks), loginy uczestników i osób proszonych o przegląd oraz do 5 ostatnich komentarzy z autorem i czasem, każdy skrócony do 500 znaków. Cloudflare nie przechowuje tych danych po odpowiedzi. Linki buduje serwer z danych GitHuba. Przez 24 godziny zapamiętujemy tylko wynik: działanie, wskazany element i login osoby, bez treści zadania.
 
 ## Logowanie przez GitHub
 
 Logujesz się przez GitHub. Przeglądarka zapamiętuje jedno ciasteczko sesji. Ma ono atrybut HTTP-only i zawiera tylko losowy identyfikator.
 
-Serwer trzyma Twój token GitHub w Cloudflare najwyżej przez 8 godzin. Wylogowanie usuwa go od razu. Nie zapisujemy tokenu odświeżania. Po wygaśnięciu sesji zalogujesz się ponownie.
+Serwer trzyma Twój token GitHub u Cloudflare najwyżej przez 8 godzin. Wylogowanie usuwa go od razu. Nie zapisujemy tokenu odświeżania. Po wygaśnięciu sesji zalogujesz się ponownie.
 
 ## Pamięć podręczna i awatary
 

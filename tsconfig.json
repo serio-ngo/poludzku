@@ -1,9 +1,10 @@
 {
   "extends": "astro/tsconfigs/strict",
   "include": [".astro/types.d.ts", "**/*"],
-  "exclude": ["dist", "editorial", "node_modules", "game"],
+  "exclude": ["dist", "editorial", "node_modules", ".gitgap"],
   "compilerOptions": {
     "types": ["astro/client"],
+    "paths": { "find-the-gap/game/*": ["./.gitgap/src/game/*"] },
     "verbatimModuleSyntax": false,
     "erasableSyntaxOnly": true,
     "noUncheckedIndexedAccess": true

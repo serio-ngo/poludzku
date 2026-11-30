@@ -6,6 +6,5 @@
   "dictionaries": ["pl-pl"],
   "ignoreRegExpList": ["Urls"],
   "useGitignore": true,
-  "ignorePaths": ["game/**"],
   "noConfigSearch": true
 }

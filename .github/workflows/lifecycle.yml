@@ -16,4 +16,5 @@ jobs:
     uses: serio-ngo/serio-focus/.github/workflows/lifecycle-gate.yml@main
     secrets: inherit
     with:
-      unit: node --test --experimental-strip-types --test-reporter=junit --test-reporter-destination=junit/unit.xml src/app.test.mjs && npm test -w find-the-gap
+      gates: npm run gitgap:ci && node scripts/build.mjs
+      unit: node --test --experimental-strip-types --test-reporter=junit --test-reporter-destination=junit/unit.xml src/app.test.mjs && npm --prefix .gitgap test

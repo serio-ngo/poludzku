@@ -6,28 +6,30 @@
   "engines": {
     "node": ">=22"
   },
-  "workspaces": [
-    "game"
-  ],
   "scripts": {
-    "dev": "node scripts/dev-vars.mjs && astro dev --port 4321",
-    "build": "node scripts/build.mjs",
+    "dev": "npm run gitgap:sync && node scripts/dev-vars.mjs && astro dev --port 4321",
+    "build": "npm run gitgap:sync && node scripts/build.mjs",
     "create-app": "node scripts/create-app.mjs",
     "preview": "node scripts/dev-vars.mjs && astro preview --port 4321",
-    "typecheck": "wrangler types && astro check && npm run typecheck -w find-the-gap",
-    "test": "node --test --experimental-strip-types \"src/app.test.mjs\" && npm test -w find-the-gap",
+    "typecheck": "npm run gitgap:ci && npm run check:types",
+    "test": "npm run gitgap:ci && npm run test:all",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "knip": "knip",
     "spell": "cspell --no-progress .",
-    "check": "npm run typecheck && npm run build && npm test",
-    "e2e": "npm run e2e -w find-the-gap"
+    "check": "npm run gitgap:ci && npm run check:types && node scripts/build.mjs && npm run test:all",
+    "check:types": "wrangler types && astro check && npm --prefix .gitgap run typecheck",
+    "check:sources": "npm run gitgap:sync && npm --prefix .gitgap run check-sources",
+    "test:all": "node --test --experimental-strip-types \"src/app.test.mjs\" && npm --prefix .gitgap test",
+    "e2e": "npm run gitgap:ci && npm --prefix .gitgap run e2e -- --config ../playwright.game.config.ts",
+    "e2e:serve": "node scripts/build.mjs --mode development && wrangler d1 execute GAME_DB --local -c dist/server/wrangler.json --persist-to .wrangler/e2e --file .gitgap/src/game/worker/schema.sql && wrangler dev --local -c dist/server/wrangler.json --persist-to .wrangler/e2e --port 4321 --var GITHUB_UPSTREAM:synthetic",
+    "gitgap:sync": "node scripts/gitgap.mjs",
+    "gitgap:ci": "npm run gitgap:sync && npm --prefix .gitgap ci"
   },
   "dependencies": {
     "@astrojs/cloudflare": "14.3.4",
     "@lucide/astro": "1.44.0",
     "astro": "7.3.8",
-    "find-the-gap": "*",
     "universal-github-app-jwt": "2.2.2"
   },
   "devDependencies": {

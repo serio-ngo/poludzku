@@ -157,7 +157,10 @@ export function makeWorld(): Record<string, Repo> {
             issue(7, "Add reviews", approved),
             issue(8, "Add newsletter", {
                 ...approved,
-                comments: [...approved.comments, human("Is the newsletter ready to review?", "ben", 7)],
+                comments: [
+                    ...approved.comments,
+                    human("Is the newsletter ready to review?", "ben", 7),
+                ],
             }),
             issue(9, "Add team page", {
                 ...approved,
@@ -215,10 +218,96 @@ export function makeWorld(): Record<string, Repo> {
             config: "stages:\n  - name: Idea\n    name_en: Idea\n    label: idea\n    mover: person\n  - name: Work\n    name_en: Work\n    label: work\n    mover: agent\n  - name: Review\n    label: review\n    mover: person\n",
         },
         [
-            issue(1, "Idea A", { labels: ["idea"], assignees: ["ola"], comments: [bot("Automated note.", 6)] }),
+            issue(1, "Idea A", {
+                labels: ["idea"],
+                assignees: ["ola"],
+                comments: [bot("Automated note.", 6)],
+            }),
             issue(2, "Work B", { labels: ["work"] }),
             issue(4, "Bez etykiety"),
         ],
+    );
+    add(
+        "steps",
+        { topics: ["lifecycle"] },
+        [
+            issue(1, "Add map", { comments: [ready], assignees: ["ola"] }),
+            issue(2, "Add faq", {
+                labels: ["needs-human"],
+                comments: [bot("<!-- lifecycle-status v1 -->", 4)],
+                assignees: ["ola"],
+            }),
+            issue(3, "Add help", {
+                comments: [human("Invented question?", "ben", 3)],
+                assignees: ["ola"],
+            }),
+            issue(5, "Add rota", {
+                labels: ["needs-human"],
+                comments: [bot("<!-- lifecycle-status v1 -->", 4)],
+                assignees: ["ola"],
+            }),
+        ],
+        [pr(4, "Fix map", { draft: false, reviewers: ["ben"], checks: ci("SUCCESS") })],
+    );
+    add(
+        "agents",
+        { topics: ["lifecycle"] },
+        [
+            issue(1, "Add a", { labels: ["spec-ok"], comments: [ready] }),
+            issue(2, "Add b", { labels: ["spec-ok"], comments: [ready] }),
+        ],
+        [],
+        [
+            [41, "write-tests", "in_progress", null, { head_branch: "agent/1-a" }],
+            [42, "write-tests", "in_progress", null, { head_branch: "agent/2-b" }],
+        ] as any,
+    );
+    add("unclear", { topics: ["lifecycle"] }, [
+        issue(1, "Add a", { labels: ["spec-ok"] }),
+        issue(2, "Add b", { labels: ["spec-ok"] }),
+    ]);
+    add(
+        "pair",
+        {},
+        [
+            issue(1, "Add rota"),
+            issue(3, "Add menu"),
+            issue(5, "Add legal", { state: "CLOSED", reason: "COMPLETED" }),
+        ],
+        [
+            pr(2, "Rota", {
+                draft: false,
+                closes: [1],
+                reviewers: ["ola", "ben"],
+                checks: ci("SUCCESS"),
+            }),
+            pr(4, "Menu", { draft: false, closes: [3], reviewers: ["zed"], checks: ci("SUCCESS") }),
+            pr(6, "Legal", { draft: false, closes: [5], checks: ci("SUCCESS") }),
+        ],
+        [
+            [
+                301,
+                "ci",
+                "completed",
+                "failure",
+                {
+                    head_sha: sha(4),
+                    pull_requests: [{ number: 4 }],
+                    created_at: "2026-02-01T09:00:00Z",
+                },
+            ],
+            [
+                302,
+                "ci",
+                "completed",
+                "success",
+                {
+                    head_sha: sha(4),
+                    pull_requests: [{ number: 4 }],
+                    created_at: "2026-02-01T09:30:00Z",
+                },
+            ],
+        ] as any,
     );
     add("private", { private: true, access: ["ola"] }, [issue(1, "Secret task")]);
     add("empty", {});

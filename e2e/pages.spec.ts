@@ -81,7 +81,7 @@ test("the landing main holds one heading, one labelled field and one button", as
     }
 });
 
-const codes = /\b(review|fix_checks|inspect_checks|unknown)\b|\d+\/\d+/;
+const codes = /\b(fix_checks|inspect_checks|unknown)\b|\d+\/\d+/;
 
 test("Your move is the default view of a signed-in viewer and ?mine=0 shows the board", async ({
     page,
@@ -132,15 +132,23 @@ test("Your move and a task page do not scroll sideways at 320 px", async ({ page
     expect(await flat()).toBe(true);
 });
 
-test("a board wider than the window scrolls inside itself and keeps sign-out in view", async ({ page }) => {
+test("a board wider than the window scrolls inside itself and keeps sign-out in view", async ({
+    page,
+}) => {
     await page.setViewportSize({ width: 1024, height: 700 });
     await page.goto("/sign-in");
     await page.goto("/gh/example/website?mine=0");
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-    await expect(page.getByRole("banner").getByRole("button", { name: pl.glyph["log-out"].word })).toBeInViewport();
+    expect(
+        await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+    ).toBe(true);
+    await expect(
+        page.getByRole("banner").getByRole("button", { name: pl.glyph["log-out"].word }),
+    ).toBeInViewport();
 });
 
-test("every control on Your move, the board and a task page is at least 44 px at 320 px", async ({ page }) => {
+test("every control on Your move, the board and a task page is at least 44 px at 320 px", async ({
+    page,
+}) => {
     await page.setViewportSize({ width: 320, height: 700 });
     await page.goto("/sign-in");
     const small = async () => {
@@ -148,7 +156,8 @@ test("every control on Your move, the board and a task page is at least 44 px at
         for (const el of await page.locator("main a, main summary, main button").all()) {
             if (!(await el.isVisible())) continue;
             const box = await el.boundingBox();
-            if (box && (box.height < 44 || box.width < 44)) out.push(`${await el.innerText()} ${box.width}x${box.height}`);
+            if (box && (box.height < 44 || box.width < 44))
+                out.push(`${await el.innerText()} ${box.width}x${box.height}`);
         }
         return out;
     };
@@ -165,4 +174,68 @@ test("a viewer with no action defaults to All", async ({ page }) => {
     await page.goto("/gh/example/store");
     await expect(page.locator(".seg a[aria-current=page]")).toContainText(pl.board.all);
     await expect(page.locator("ol.board")).toBeVisible();
+});
+
+const step = (page: any, name: string) => page.getByRole("region", { name, exact: true });
+
+test("the repository step is the same for every reader and Your move stays personal", async ({
+    page,
+}) => {
+    const read = async () => {
+        const region = step(page, "Następny krok");
+        await expect(region).toHaveCount(1);
+        await expect(region.getByRole("link")).toHaveCount(1);
+        return [
+            await region.getByRole("link").innerText(),
+            await region.getByRole("link").getAttribute("href"),
+            await region.getByText("ola", { exact: true }).count(),
+        ];
+    };
+    await page.goto("/gh/example/steps");
+    const anon = await read();
+    expect(anon).toEqual([
+        "Zablokowane: zobacz status",
+        "https://github.com/example/steps/issues/5#issuecomment-1",
+        1,
+    ]);
+    await page.goto("/sign-in?as=ben&next=/gh/example/steps");
+    expect(await read()).toEqual(anon);
+    await expect(page.locator(".seg a[aria-current=page]")).toContainText(pl.board.mine);
+    await expect(page.locator("ol.moves").getByText("Przejrzyj #4", { exact: true })).toHaveCount(
+        1,
+    );
+    await page.goto("/gh/example/agents");
+    await expect(step(page, "Nic nie czeka na ludzi")).toHaveCount(1);
+    await page.goto("/gh/example/unclear");
+    await expect(step(page, "Nie wiadomo, co dalej")).toHaveCount(1);
+});
+
+test("signed-out readers see each action link in neutral wording with the responsible person beside it", async ({
+    page,
+}) => {
+    for (const [path, neutral, name] of [
+        [
+            "/gh/example/website",
+            /^(Pytania do opisu czekają na odpowiedź|Opis do zatwierdzenia|Testy do zatwierdzenia #\d+|Zablokowane: zobacz status|Do poprawy po przeglądzie #\d+|Do przejrzenia #\d+|Do scalenia #\d+|Do naprawy: .+|Do odpowiedzi: .+|Nie wiadomo)$/,
+            "Następny krok",
+        ],
+        [
+            "/en/gh/example/website",
+            /^(Questions on the description await an answer|Description to approve|Tests to approve on #\d+|Blocked: see the status|Review to address on #\d+|To review #\d+|To merge #\d+|To fix: .+|Reply due: .+|Unclear)$/,
+            "Next step",
+        ],
+    ] as const) {
+        await page.goto(path);
+        const links = page.locator("main .card a.act[href^='https://github.com/']");
+        expect(await links.count()).toBeGreaterThan(0);
+        for (const link of await links.all()) {
+            expect((await link.innerText()).trim()).toMatch(neutral);
+            const card = link.locator("xpath=ancestor::div[contains(@class,'card')][1]");
+            await expect(card.locator(".mover")).toHaveCount(1);
+        }
+        await expect(page.getByRole("region", { name, exact: true })).toHaveCount(1);
+        expect(await page.locator("body").innerText()).not.toMatch(
+            /gpt|llama|claude|openai|anthropic|workers ai|cloudflare|llm/i,
+        );
+    }
 });

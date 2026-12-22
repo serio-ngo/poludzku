@@ -1,7 +1,7 @@
 ---
 import Game from "find-the-gap/game/Game.astro";
 import { SITE } from "../config/site.ts";
-import { GAME_API, langPrefix, termsPath } from "../lib/entry.ts";
+import { GAME_API, gamePath, termsPath } from "../lib/entry.ts";
 
 interface Props {
     lang: "pl" | "en";
@@ -13,7 +13,7 @@ const previews = import.meta.glob("/.gitgap/src/game/levels/preview-*.png", {
     import: "default",
 }) as Record<string, ImageMetadata>;
 const preview = previews[`/.gitgap/src/game/levels/preview-${level}.png`];
-const path = (l: "pl" | "en") => `${langPrefix(l)}/game/${level}`;
+const path = (l: "pl" | "en") => gamePath(l, level);
 const title = `Find the Gap #${level}`;
 const description =
     lang === "pl"

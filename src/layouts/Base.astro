@@ -6,11 +6,12 @@ import "../styles/styles.css";
 
 interface Props {
     title: string;
+    description?: string;
     lang?: "pl" | "en";
     noindex?: boolean;
     alternates?: { pl: string; en: string };
 }
-const { title, lang = "pl", noindex = false, alternates } = Astro.props;
+const { title, description, lang = "pl", noindex = false, alternates } = Astro.props;
 const skipLabel = t(lang).skip;
 const canonical = new URL(Astro.url.pathname, SITE.url).href.replace(/\/$/, "");
 ---
@@ -25,6 +26,18 @@ const canonical = new URL(Astro.url.pathname, SITE.url).href.replace(/\/$/, "");
         <link rel="apple-touch-icon" href="/brand/app-icon.svg" />
         <meta name="theme-color" content={SITE.themeColor} />
         {noindex ? <meta name="robots" content="noindex, nofollow" /> : <link rel="canonical" href={canonical} />}
+        {
+            description && (
+                <>
+                    <meta name="description" content={description} />
+                    <meta property="og:type" content="website" />
+                    <meta property="og:site_name" content={SITE.name} />
+                    <meta property="og:title" content={title} />
+                    <meta property="og:description" content={description} />
+                    <meta property="og:url" content={canonical} />
+                </>
+            )
+        }
         {
             alternates && (
                 <>

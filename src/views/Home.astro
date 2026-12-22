@@ -14,7 +14,7 @@ const d = t(lang);
 const en = lang === "en";
 ---
 
-<Base title="po ludzku" lang={lang} alternates={{ pl: "/", en: "/en" }}>
+<Base title={`${d.home.title} · po ludzku`} description={d.home.description} lang={lang} alternates={{ pl: "/", en: "/en" }}>
     <TopBar slot="top" lang={lang} path={en ? "/en" : "/"} signedIn={!!Astro.locals.viewer} login={Astro.locals.viewer?.login} />
     <div class="pl-page home">
         <h1>{d.tagline.before}<mark class="pl-mark">{d.tagline.marked}</mark>{d.tagline.after}</h1>

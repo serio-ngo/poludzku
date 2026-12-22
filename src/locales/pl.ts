@@ -80,6 +80,10 @@ export default {
     commits: "Commity",
     deployments: "Wdrożenia",
   },
+  home: {
+    title: "Praca w GitHubie prostymi słowami",
+    description: "Pokazuje pracę w GitHubie prostymi słowami: jedno zadanie, czyj ruch i co dalej. Otwarty kod.",
+  },
   tagline: { before: "Czyj ", marked: "ruch", after: "?" },
   entry: { label: "owner/repo lub adres z GitHuba", placeholder: "owner/repo", button: "Otwórz" },
   board: { mine: "Twój ruch", all: "Wszystkie" },

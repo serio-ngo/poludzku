@@ -166,3 +166,19 @@ test("a viewer with no action defaults to All", async ({ page }) => {
     await expect(page.locator(".seg a[aria-current=page]")).toContainText(pl.board.all);
     await expect(page.locator("ol.board")).toBeVisible();
 });
+
+test("robots.txt names the sitemap and every sitemap page is indexable with its own canonical link and description", async ({ request }) => {
+    const robots = await (await request.get("/robots.txt")).text();
+    expect(robots).toContain("Sitemap: https://poludzku.info/sitemap.xml");
+    const sitemap = await (await request.get("/sitemap.xml")).text();
+    const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]!);
+    expect(urls).toEqual(expect.arrayContaining(["https://poludzku.info", "https://poludzku.info/en", "https://poludzku.info/terms", "https://poludzku.info/en/terms", "https://poludzku.info/game/1"]));
+    for (const url of urls) {
+        const res = await request.get(new URL(url).pathname, { maxRedirects: 0 });
+        expect(res.status(), url).toBe(200);
+        const html = await res.text();
+        expect(html, url).toContain(`<link rel="canonical" href="${url}">`);
+        expect(html, url).toMatch(/<meta name="description" content="[^"]+">/);
+        expect(html, url).not.toContain("noindex");
+    }
+});

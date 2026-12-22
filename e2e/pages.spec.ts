@@ -179,6 +179,9 @@ test("robots.txt names the sitemap and every sitemap page is indexable with its 
         const html = await res.text();
         expect(html, url).toContain(`<link rel="canonical" href="${url}">`);
         expect(html, url).toMatch(/<meta name="description" content="[^"]+">/);
+        expect(html, url).toMatch(/<meta property="og:title" content="[^"]+">/);
+        for (const lang of ["pl", "en", "x-default"]) expect(html, url).toContain(`hreflang="${lang}"`);
         expect(html, url).not.toContain("noindex");
     }
+    expect((await request.get("/gh/example/website")).headers()["x-robots-tag"]).toBe("noindex");
 });

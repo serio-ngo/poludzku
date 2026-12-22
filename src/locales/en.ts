@@ -72,7 +72,7 @@ const en: Dict = {
   },
   home: {
     title: "GitHub work in plain words",
-    description: "Shows GitHub work in plain words: one task, whose move and what comes next. Open source, no account for public repositories.",
+    description: "Shows GitHub work in plain words: one task, whose move and what comes next. Open source.",
   },
   tagline: { before: "Whose ", marked: "move", after: "?" },
   entry: { label: "owner/repo or a GitHub address", placeholder: "owner/repo", button: "Open" },
